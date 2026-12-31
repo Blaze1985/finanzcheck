@@ -162,6 +162,8 @@
     }
     .badge-konto { background: var(--indigo-bg); color: var(--indigo); }
     .badge-bar { background: var(--green-bg); color: var(--green); }
+    .badge-otto { background: var(--amber-bg); color: var(--amber); }
+    .badge-paypal { background: var(--blue-bg); color: var(--blue); }
     .badge-extra { background: var(--amber-bg); color: var(--amber); }
     .tx-right { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .tx-amount { font-size: 14px; font-weight: 700; }
@@ -299,19 +301,19 @@
         <div><div class="tile-label">Bargeld</div><div class="tile-value green" id="balBar">0,00 €</div><div class="tile-sub" id="tileBarSub">0 Umsätze</div></div>
       </div>
 
-      <div class="tile tile-inc" onclick="jumpFilter('income')">
+      <div class="tile tile-inc" onclick="switchTabByName('recurring')">
         <div class="tile-top"><div class="tile-ico">📈</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Einnahmen (Monat)</div><div class="tile-value green" id="monInc">0,00 €</div><div class="tile-sub" id="monIncSub">K: 0 € · B: 0 €</div></div>
+        <div><div class="tile-label">Einnahme fix</div><div class="tile-value green" id="tileFixInc">0,00 €</div><div class="tile-sub" id="tileFixIncSub">0 Einträge / Monat</div></div>
       </div>
 
-      <div class="tile tile-exp" onclick="jumpFilter('expense')">
+      <div class="tile tile-exp" onclick="switchTabByName('recurring')">
         <div class="tile-top"><div class="tile-ico">📉</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Ausgaben (Monat)</div><div class="tile-value red" id="monExp">0,00 €</div><div class="tile-sub" id="monExpSub">K: 0 € · B: 0 €</div></div>
+        <div><div class="tile-label">Ausgabe fix</div><div class="tile-value red" id="tileFixExp">0,00 €</div><div class="tile-sub" id="tileFixExpSub">0 Einträge / Monat</div></div>
       </div>
 
-      <div class="tile tile-rec" onclick="switchTabByName('recurring')">
-        <div class="tile-top"><div class="tile-ico">🔁</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Fixkosten (Saldo/M.)</div><div class="tile-value blue" id="tileRecSum">0,00 €</div><div class="tile-sub" id="tileRecCount">Ein: 0 € · Aus: 0 €</div></div>
+      <div class="tile tile-rec" onclick="jumpFilter('income')">
+        <div class="tile-top"><div class="tile-ico">➕</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Einnahmen (Monat)</div><div class="tile-value green" id="monInc">0,00 €</div><div class="tile-sub" id="monIncSub">K: 0 € · B: 0 €</div></div>
       </div>
 
       <div class="tile tile-fc" onclick="switchTabByName('forecast')">
@@ -332,11 +334,13 @@
 
     <div class="card" id="txSection">
       <div class="section-header"><span class="section-title">Alle Umsätze</span><span class="muted" id="txCount">0 Einträge</span></div>
-      <input type="text" id="txSearch" class="search-box" placeholder="🔍 Suchen (z. B. REWE, Miete, Bar)..." oninput="renderAll()" />
+      <input type="text" id="txSearch" class="search-box" placeholder="🔍 Suchen (z. B. REWE, OTTO, PayPal)..." oninput="renderAll()" />
       <div class="chips" id="txFilterChips">
         <button class="chip active" onclick="setTxFilter('all', this)">Alle</button>
         <button class="chip" onclick="setTxFilter('konto', this)">🏦 Konto</button>
         <button class="chip" onclick="setTxFilter('bar', this)">💵 Bar</button>
+        <button class="chip" onclick="setTxFilter('otto', this)">📦 OTTO</button>
+        <button class="chip" onclick="setTxFilter('paypal', this)">🅿️ PayPal</button>
         <button class="chip" onclick="setTxFilter('income', this)">Einnahmen</button>
         <button class="chip" onclick="setTxFilter('expense', this)">Ausgaben</button>
       </div>
@@ -365,38 +369,54 @@
   <section id="tab-recurring" class="tab-view">
     <div class="card">
       <div class="section-header">
-        <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Aufgeteilt in fixe Einnahmen und fixe Ausgaben</div></div>
+        <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Einnahmen fix, Ausgaben fix sowie OTTO & PayPal</div></div>
         <button class="btn-primary" onclick="openRecModal()">+ Hinzufügen</button>
       </div>
       <button class="btn-secondary" style="width:100%;margin-bottom:12px;" onclick="bookAllRecurringForCurrentMonth()">📅 Alle fälligen Fixkosten für diesen Monat buchen</button>
       <div class="stats-row">
         <div class="stat-card">
-          <div class="s-label">Fixe Einnahmen / Monat</div>
+          <div class="s-label">Einnahme fix / Monat</div>
           <div class="s-val green" id="recIncSum">0,00 €</div>
           <div class="s-sub" id="recIncCount">0 Einträge</div>
         </div>
         <div class="stat-card">
-          <div class="s-label">Fixe Ausgaben / Monat</div>
+          <div class="s-label">Ausgabe fix / Monat</div>
           <div class="s-val red" id="recExpSum">0,00 €</div>
-          <div class="s-sub" id="recExpCount">0 Einträge</div>
+          <div class="s-sub" id="recExpCount">0 Einträge (inkl. OTTO & PayPal)</div>
         </div>
       </div>
     </div>
 
     <div class="card">
       <div class="section-header">
-        <span class="section-title green">📈 Fixe Einnahmen</span>
-        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('income')">+ Einnahme</button>
+        <span class="section-title green">📈 Einnahme fix</span>
+        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('income', 'konto')">+ Einnahme</button>
       </div>
       <div class="tx-list" id="recIncomeList"></div>
     </div>
 
     <div class="card">
       <div class="section-header">
-        <span class="section-title red">📉 Fixe Ausgaben</span>
-        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('expense')">+ Ausgabe</button>
+        <span class="section-title red">📉 Ausgabe fix (Konto / Bar)</span>
+        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('expense', 'konto')">+ Ausgabe</button>
       </div>
       <div class="tx-list" id="recExpenseList"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title amber">📦 OTTO (Fixkosten & Raten)</span>
+        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('expense', 'otto')">+ OTTO</button>
+      </div>
+      <div class="tx-list" id="recOttoList"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title blue">🅿️ PayPal (Fixkosten & Raten)</span>
+        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('expense', 'paypal')">+ PayPal</button>
+      </div>
+      <div class="tx-list" id="recPaypalList"></div>
     </div>
   </section>
 
@@ -466,15 +486,19 @@
       <button class="seg-btn active-exp" id="txTypeExp" onclick="setTxType('expense')">Ausgabe</button>
       <button class="seg-btn" id="txTypeInc" onclick="setTxType('income')">Einnahme</button>
     </div>
-    <div class="seg-toggle" style="margin-bottom:12px;">
-      <button class="seg-btn active-blue" id="txWalKonto" onclick="setTxWallet('konto')">🏦 Bankkonto</button>
-      <button class="seg-btn" id="txWalBar" onclick="setTxWallet('bar')">💵 Bargeld</button>
+    <div class="form-group"><label>Kasse / Zahlungsart</label>
+      <select id="txWalletSelect" onchange="ui.txWallet = this.value">
+        <option value="konto">🏦 Bankkonto</option>
+        <option value="bar">💵 Bargeld</option>
+        <option value="otto">📦 OTTO</option>
+        <option value="paypal">🅿️ PayPal</option>
+      </select>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Betrag (€)</label><input type="number" step="0.01" id="txAmount" placeholder="0.00" /></div>
       <div class="form-group"><label>Datum</label><input type="date" id="txDate" /></div>
     </div>
-    <div class="form-group"><label>Zweck / Beschreibung</label><input type="text" id="txTitle" placeholder="z. B. REWE Einkauf, Bäcker, Gehalt..." /></div>
+    <div class="form-group"><label>Zweck / Beschreibung</label><input type="text" id="txTitle" placeholder="z. B. REWE Einkauf, OTTO Rate, Gehalt..." /></div>
     <div class="form-group"><label>Kategorie</label>
       <select id="txCat">
         <option value="Lebensmittel">🛒 Lebensmittel</option>
@@ -498,8 +522,15 @@
   <div class="modal">
     <div class="modal-header"><h3>Fixkosten / Rate speichern</h3><button class="icon-btn" onclick="closeModal('recModal')">✕</button></div>
     <div class="form-row">
-      <div class="form-group"><label>Typ</label><select id="recType"><option value="expense">Ausgabe</option><option value="income">Einnahme</option></select></div>
-      <div class="form-group"><label>Kasse</label><select id="recWallet"><option value="konto">🏦 Bankkonto</option><option value="bar">💵 Bargeld</option></select></div>
+      <div class="form-group"><label>Typ</label><select id="recType"><option value="expense">Ausgabe fix</option><option value="income">Einnahme fix</option></select></div>
+      <div class="form-group"><label>Bereich / Kasse</label>
+        <select id="recWallet">
+          <option value="konto">🏦 Bankkonto</option>
+          <option value="bar">💵 Bargeld</option>
+          <option value="otto">📦 OTTO</option>
+          <option value="paypal">🅿️ PayPal</option>
+        </select>
+      </div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Betrag (€)</label><input type="number" step="0.01" id="recAmount" placeholder="0.00" /></div>
@@ -541,7 +572,7 @@
         </select>
       </div>
     </div>
-    <div class="form-group"><label>Zweck</label><input type="text" id="recTitle" placeholder="z. B. Miete, Laptop-Rate, Gehalt" /></div>
+    <div class="form-group"><label>Zweck</label><input type="text" id="recTitle" placeholder="z. B. Miete, OTTO Ratenkauf, PayPal Abo" /></div>
     <div class="form-row">
       <div class="form-group"><label>Laufzeit-Typ</label>
         <select id="recLimitType" onchange="toggleRecLimitFields()">
@@ -565,7 +596,14 @@
     <div class="modal-header"><h3>Geplante Einmalzahlung</h3><button class="icon-btn" onclick="closeModal('plannedModal')">✕</button></div>
     <div class="form-row">
       <div class="form-group"><label>Typ</label><select id="plType"><option value="expense">Ausgabe</option><option value="income">Einnahme</option></select></div>
-      <div class="form-group"><label>Kasse</label><select id="plWallet"><option value="konto">🏦 Bankkonto</option><option value="bar">💵 Bargeld</option></select></div>
+      <div class="form-group"><label>Kasse / Bereich</label>
+        <select id="plWallet">
+          <option value="konto">🏦 Bankkonto</option>
+          <option value="bar">💵 Bargeld</option>
+          <option value="otto">📦 OTTO</option>
+          <option value="paypal">🅿️ PayPal</option>
+        </select>
+      </div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Betrag (€)</label><input type="number" step="0.01" id="plAmount" placeholder="0.00" /></div>
@@ -630,12 +668,19 @@ const CAT_ICONS = {
   'Lebensmittel': '🛒', 'Wohnen/Miete': '🏠', 'Mobilität': '🚗',
   'Freizeit': '🎉', 'Abos/Verträge': '📱', 'Gehalt': '💼', 'Sonstiges': '📦'
 };
+const WALLET_META = {
+  konto: { label: 'Konto', badge: 'badge-konto' },
+  bar: { label: 'Bar', badge: 'badge-bar' },
+  otto: { label: 'OTTO', badge: 'badge-otto' },
+  paypal: { label: 'PayPal', badge: 'badge-paypal' }
+};
 
 let state = loadState();
 let ui = { txType: 'expense', txWallet: 'konto', txFilter: 'all', reviewDays: 7, forecastDays: 30, lines: { total: true, konto: true, bar: true } };
 let pinInput = '';
 
 function toNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+function normalizeWallet(w) { return ['konto', 'bar', 'otto', 'paypal'].includes(w) ? w : 'konto'; }
 function todayISO() {
   const now = new Date();
   const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
@@ -682,9 +727,9 @@ function normalizeState(raw) {
       startBar: toNum(raw.settings?.startBar),
       pin: typeof raw.settings?.pin === 'string' ? raw.settings.pin : ''
     },
-    transactions: Array.isArray(raw.transactions) ? raw.transactions.map(t => ({ ...t, amount: toNum(t.amount), wallet: t.wallet === 'bar' ? 'bar' : 'konto', type: t.type === 'income' ? 'income' : 'expense' })) : [],
-    recurring: Array.isArray(raw.recurring) ? raw.recurring.map(r => ({ ...r, amount: toNum(r.amount), remaining: r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining), wallet: r.wallet === 'bar' ? 'bar' : 'konto', type: r.type === 'income' ? 'income' : 'expense' })) : [],
-    planned: Array.isArray(raw.planned) ? raw.planned.map(p => ({ ...p, amount: toNum(p.amount), wallet: p.wallet === 'bar' ? 'bar' : 'konto', type: p.type === 'income' ? 'income' : 'expense' })) : [],
+    transactions: Array.isArray(raw.transactions) ? raw.transactions.map(t => ({ ...t, amount: toNum(t.amount), wallet: normalizeWallet(t.wallet), type: t.type === 'income' ? 'income' : 'expense' })) : [],
+    recurring: Array.isArray(raw.recurring) ? raw.recurring.map(r => ({ ...r, amount: toNum(r.amount), remaining: r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining), wallet: normalizeWallet(r.wallet), type: r.type === 'income' ? 'income' : 'expense' })) : [],
+    planned: Array.isArray(raw.planned) ? raw.planned.map(p => ({ ...p, amount: toNum(p.amount), wallet: normalizeWallet(p.wallet), type: p.type === 'income' ? 'income' : 'expense' })) : [],
     budgets: Array.isArray(raw.budgets) ? raw.budgets.map(b => ({ ...b, limit: toNum(b.limit) })) : [],
     goals: Array.isArray(raw.goals) ? raw.goals.map(g => ({ ...g, target: toNum(g.target), saved: toNum(g.saved) })) : []
   };
@@ -736,6 +781,7 @@ function openTxModal() {
   document.getElementById('txAmount').value = '';
   document.getElementById('txTitle').value = '';
   document.getElementById('txRepeat').checked = false;
+  document.getElementById('txWalletSelect').value = ui.txWallet || 'konto';
   document.getElementById('scanStatus').textContent = 'Erkennt Betrag, Datum, Laden & Bar/Konto automatisch';
   openModal('txModal');
 }
@@ -743,11 +789,6 @@ function setTxType(t) {
   ui.txType = t;
   document.getElementById('txTypeExp').className = 'seg-btn' + (t==='expense' ? ' active-exp' : '');
   document.getElementById('txTypeInc').className = 'seg-btn' + (t==='income' ? ' active-inc' : '');
-}
-function setTxWallet(w) {
-  ui.txWallet = w;
-  document.getElementById('txWalKonto').className = 'seg-btn' + (w==='konto' ? ' active-blue' : '');
-  document.getElementById('txWalBar').className = 'seg-btn' + (w==='bar' ? ' active-inc' : '');
 }
 
 async function scanReceipt(e) {
@@ -766,8 +807,12 @@ async function scanReceipt(e) {
       const y = dateMatch[3].length === 2 ? '20' + dateMatch[3] : dateMatch[3];
       document.getElementById('txDate').value = `${y}-${dateMatch[2]}-${dateMatch[1]}`;
     }
-    if (/BAR|BARGELD|GEGEBEN/i.test(text) && !/EC-KARTE|VISA|MASTERCARD|GIROCARD/i.test(text)) setTxWallet('bar');
-    else if (/EC|VISA|MASTERCARD|GIROCARD|KARTE/i.test(text)) setTxWallet('konto');
+    let w = 'konto';
+    if (/PAYPAL/i.test(text)) w = 'paypal';
+    else if (/OTTO/i.test(text)) w = 'otto';
+    else if (/BAR|BARGELD|GEGEBEN/i.test(text) && !/EC-KARTE|VISA|MASTERCARD|GIROCARD/i.test(text)) w = 'bar';
+    ui.txWallet = w;
+    document.getElementById('txWalletSelect').value = w;
     setTxType('expense');
     st.textContent = '✅ Daten erkannt! Bitte kurz prüfen & speichern.';
   } catch (err) {
@@ -780,10 +825,11 @@ function saveTx() {
   const date = document.getElementById('txDate').value || todayISO();
   const title = document.getElementById('txTitle').value.trim() || 'Ohne Titel';
   const category = document.getElementById('txCat').value;
+  const wallet = normalizeWallet(document.getElementById('txWalletSelect').value);
   if (amount <= 0) return alert('Bitte einen gültigen Betrag eingeben.');
-  state.transactions.unshift({ id: Date.now().toString() + '_' + Math.random().toString(36).slice(2,6), type: ui.txType, wallet: ui.txWallet, amount, date, title, category });
+  state.transactions.unshift({ id: Date.now().toString() + '_' + Math.random().toString(36).slice(2,6), type: ui.txType, wallet, amount, date, title, category });
   if (document.getElementById('txRepeat').checked) {
-    state.recurring.push({ id: 'r'+Date.now(), type: ui.txType, wallet: ui.txWallet, amount, day: String(Math.min(31, parseInt(date.split('-')[2], 10) || 1)), title, limitType: 'unlimited', remaining: null, endDate: '' });
+    state.recurring.push({ id: 'r'+Date.now(), type: ui.txType, wallet, amount, day: String(Math.min(31, parseInt(date.split('-')[2], 10) || 1)), title, limitType: 'unlimited', remaining: null, endDate: '' });
   }
   persist(); closeModal('txModal'); renderAll();
 }
@@ -791,13 +837,16 @@ function deleteTx(id) {
   const t = state.transactions.find(x => x.id === id);
   const label = t ? `"${t.title}" (${fmtEUR(t.amount)}, ${fmtDate(t.date)})` : 'diesen Eintrag';
   if (!confirm(`Eintrag ${label} wirklich löschen?`)) return;
-  state.transactions = state.transactions.filter(x => x.id !== id);
+  state.transactions = state.transactions.filter(t => t.id !== id);
   persist(); renderAll();
 }
 
-function openRecModal(presetType) {
+function openRecModal(presetType, presetWallet) {
   if (presetType === 'income' || presetType === 'expense') {
     document.getElementById('recType').value = presetType;
+  }
+  if (presetWallet) {
+    document.getElementById('recWallet').value = normalizeWallet(presetWallet);
   }
   openModal('recModal');
 }
@@ -817,7 +866,7 @@ function saveRec() {
   state.recurring.push({
     id: 'r' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
     type: document.getElementById('recType').value,
-    wallet: document.getElementById('recWallet').value,
+    wallet: normalizeWallet(document.getElementById('recWallet').value),
     amount, day, title, limitType,
     remaining: limitType === 'count' ? Math.max(1, parseInt(document.getElementById('recRemaining').value, 10) || 1) : null,
     endDate: limitType === 'date' ? document.getElementById('recEndDate').value : ''
@@ -842,7 +891,7 @@ function bookAllRecurringForCurrentMonth() {
     const dueDate = getRecurringDueDateForMonth(now.getFullYear(), now.getMonth(), r.day);
     const exists = state.transactions.some(t => t.date.startsWith(ym) && t.title === r.title && toNum(t.amount) === toNum(r.amount) && t.type === r.type);
     if (!exists) {
-      state.transactions.unshift({ id: 'tr'+Date.now()+'_'+count, type: r.type, wallet: r.wallet, amount: toNum(r.amount), date: dueDate, title: r.title, category: r.type === 'income' ? 'Gehalt' : 'Abos/Verträge' });
+      state.transactions.unshift({ id: 'tr'+Date.now()+'_'+count, type: r.type, wallet: normalizeWallet(r.wallet), amount: toNum(r.amount), date: dueDate, title: r.title, category: r.type === 'income' ? 'Gehalt' : 'Abos/Verträge' });
       if (r.limitType === 'count') r.remaining = Math.max(0, toNum(r.remaining) - 1);
       count++;
     }
@@ -856,12 +905,12 @@ function savePlanned() {
   const title = document.getElementById('plTitle').value.trim();
   const date = document.getElementById('plDate').value;
   if (amount <= 0 || !title || !date) return alert('Bitte alle Felder ausfüllen.');
-  state.planned.push({ id: 'p'+Date.now(), type: document.getElementById('plType').value, wallet: document.getElementById('plWallet').value, amount, date, title });
+  state.planned.push({ id: 'p'+Date.now(), type: document.getElementById('plType').value, wallet: normalizeWallet(document.getElementById('plWallet').value), amount, date, title });
   persist(); closeModal('plannedModal'); renderAll();
 }
 function realizePlanned(id) {
   const p = state.planned.find(x => x.id === id); if (!p) return;
-  state.transactions.unshift({ id: 't'+Date.now(), type: p.type, wallet: p.wallet, amount: toNum(p.amount), date: p.date, title: p.title, category: 'Sonstiges' });
+  state.transactions.unshift({ id: 't'+Date.now(), type: p.type, wallet: normalizeWallet(p.wallet), amount: toNum(p.amount), date: p.date, title: p.title, category: 'Sonstiges' });
   state.planned = state.planned.filter(x => x.id !== id); persist(); renderAll();
 }
 function deletePlanned(id) {
@@ -949,13 +998,17 @@ function toggleLine(k) {
 }
 
 function calcBalances() {
-  let konto = toNum(state.settings.startKonto), bar = toNum(state.settings.startBar);
+  let konto = toNum(state.settings.startKonto), bar = toNum(state.settings.startBar), otto = 0, paypal = 0;
   state.transactions.forEach(t => {
     const amt = toNum(t.amount);
     const val = t.type === 'income' ? amt : -amt;
-    if (t.wallet === 'konto') konto += val; else bar += val;
+    const w = normalizeWallet(t.wallet);
+    if (w === 'konto') konto += val;
+    else if (w === 'bar') bar += val;
+    else if (w === 'otto') otto += val;
+    else if (w === 'paypal') paypal += val;
   });
-  return { konto, bar, total: konto + bar };
+  return { konto, bar, otto, paypal, total: konto + bar + otto + paypal };
 }
 
 function buildRecurringScheduleMap(startISO, days) {
@@ -984,7 +1037,7 @@ function buildRecurringScheduleMap(startISO, days) {
 
 function calcForecastSummary(days) {
   const b = calcBalances();
-  let curK = b.konto, curB = b.bar;
+  let curK = b.konto, curB = b.bar, curOther = b.otto + b.paypal;
   const start = todayISO();
   const scheduleMap = buildRecurringScheduleMap(start, days);
   const remCounts = {};
@@ -997,16 +1050,18 @@ function calcForecastSummary(days) {
       if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
       const amt = toNum(r.amount);
       const delta = r.type === 'income' ? amt : -amt;
-      if (r.wallet === 'konto') curK += delta; else curB += delta;
+      const w = normalizeWallet(r.wallet);
+      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
       if (r.limitType === 'count') remCounts[r.id]--;
     });
     state.planned.filter(p => p.date === dt).forEach(p => {
       const amt = toNum(p.amount);
       const delta = p.type === 'income' ? amt : -amt;
-      if (p.wallet === 'konto') curK += delta; else curB += delta;
+      const w = normalizeWallet(p.wallet);
+      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
     });
   }
-  return { konto: curK, bar: curB, total: curK + curB };
+  return { konto: curK, bar: curB, total: curK + curB + curOther };
 }
 
 function renderAll() {
@@ -1015,8 +1070,8 @@ function renderAll() {
   document.getElementById('balKonto').textContent = fmtEUR(b.konto);
   document.getElementById('balBar').textContent = fmtEUR(b.bar);
 
-  const kontoCount = state.transactions.filter(t => t.wallet === 'konto').length;
-  const barCount = state.transactions.filter(t => t.wallet === 'bar').length;
+  const kontoCount = state.transactions.filter(t => normalizeWallet(t.wallet) === 'konto').length;
+  const barCount = state.transactions.filter(t => normalizeWallet(t.wallet) === 'bar').length;
   document.getElementById('tileTotalCount').textContent = `${state.transactions.length} Buchungen`;
   document.getElementById('tileKontoSub').textContent = `${kontoCount} Umsätze`;
   document.getElementById('tileBarSub').textContent = `${barCount} Umsätze`;
@@ -1025,21 +1080,22 @@ function renderAll() {
   let incK=0, incB=0, expK=0, expB=0;
   state.transactions.filter(t => String(t.date || '').startsWith(ym)).forEach(t => {
     const amt = toNum(t.amount);
-    if (t.type === 'income') { if (t.wallet==='konto') incK+=amt; else incB+=amt; }
-    else { if (t.wallet==='konto') expK+=amt; else expB+=amt; }
+    const w = normalizeWallet(t.wallet);
+    if (t.type === 'income') { if (w==='konto') incK+=amt; else if (w==='bar') incB+=amt; }
+    else { if (w==='konto') expK+=amt; else if (w==='bar') expB+=amt; }
   });
   document.getElementById('monInc').textContent = fmtEUR(incK + incB);
   document.getElementById('monIncSub').textContent = `K: ${fmtEUR(incK)} · B: ${fmtEUR(incB)}`;
-  document.getElementById('monExp').textContent = fmtEUR(expK + expB);
-  document.getElementById('monExpSub').textContent = `K: ${fmtEUR(expK)} · B: ${fmtEUR(expB)}`;
 
-  const recInc = state.recurring.filter(r => r.type === 'income').reduce((s, r) => s + toNum(r.amount), 0);
-  const recExp = state.recurring.filter(r => r.type === 'expense').reduce((s, r) => s + toNum(r.amount), 0);
-  const recSaldo = recInc - recExp;
-  const recSumEl = document.getElementById('tileRecSum');
-  recSumEl.textContent = (recSaldo >= 0 ? '+' : '') + fmtEUR(recSaldo);
-  recSumEl.className = 'tile-value ' + (recSaldo >= 0 ? 'green' : 'red');
-  document.getElementById('tileRecCount').textContent = `Ein: ${fmtEUR(recInc)} · Aus: ${fmtEUR(recExp)}`;
+  const recIncomes = state.recurring.filter(r => r.type === 'income');
+  const recExpenses = state.recurring.filter(r => r.type !== 'income');
+  const recIncSum = recIncomes.reduce((s, r) => s + toNum(r.amount), 0);
+  const recExpSum = recExpenses.reduce((s, r) => s + toNum(r.amount), 0);
+
+  document.getElementById('tileFixInc').textContent = fmtEUR(recIncSum);
+  document.getElementById('tileFixIncSub').textContent = `${recIncomes.length} Einträge / Monat`;
+  document.getElementById('tileFixExp').textContent = fmtEUR(recExpSum);
+  document.getElementById('tileFixExpSub').textContent = `${recExpenses.length} Einträge / Monat`;
 
   const fc30 = calcForecastSummary(30);
   document.getElementById('tileFcSum').textContent = fmtEUR(fc30.total);
@@ -1053,11 +1109,14 @@ function renderAll() {
 
   const q = (document.getElementById('txSearch').value || '').toLowerCase();
   const filtered = state.transactions.filter(t => {
-    if (ui.txFilter === 'konto' && t.wallet !== 'konto') return false;
-    if (ui.txFilter === 'bar' && t.wallet !== 'bar') return false;
+    const w = normalizeWallet(t.wallet);
+    if (ui.txFilter === 'konto' && w !== 'konto') return false;
+    if (ui.txFilter === 'bar' && w !== 'bar') return false;
+    if (ui.txFilter === 'otto' && w !== 'otto') return false;
+    if (ui.txFilter === 'paypal' && w !== 'paypal') return false;
     if (ui.txFilter === 'income' && t.type !== 'income') return false;
     if (ui.txFilter === 'expense' && t.type !== 'expense') return false;
-    if (q && !(String(t.title||'').toLowerCase().includes(q) || String(t.category||'').toLowerCase().includes(q) || String(t.wallet||'').includes(q))) return false;
+    if (q && !(String(t.title||'').toLowerCase().includes(q) || String(t.category||'').toLowerCase().includes(q) || w.includes(q))) return false;
     return true;
   }).sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
 
@@ -1067,13 +1126,18 @@ function renderAll() {
   renderReview(); renderRecurring(); renderForecast(); renderGoals();
 }
 
+function walletBadgeHTML(w) {
+  const meta = WALLET_META[normalizeWallet(w)] || WALLET_META.konto;
+  return `<span class="badge ${meta.badge}">${meta.label}</span>`;
+}
+
 function txItemHTML(t) {
   return `<div class="tx-item">
     <div class="tx-left">
       <div class="tx-icon">${CAT_ICONS[t.category] || '💸'}</div>
       <div class="tx-info">
         <div class="tx-title">${t.title}</div>
-        <div class="tx-meta"><span>${fmtDate(t.date)}</span><span class="badge ${t.wallet==='konto'?'badge-konto':'badge-bar'}">${t.wallet==='konto'?'Konto':'Bar'}</span></div>
+        <div class="tx-meta"><span>${fmtDate(t.date)}</span>${walletBadgeHTML(t.wallet)}</div>
       </div>
     </div>
     <div class="tx-right">
@@ -1089,8 +1153,9 @@ function renderReview() {
   let incK=0, incB=0, expK=0, expB=0;
   list.forEach(t => {
     const amt = toNum(t.amount);
-    if (t.type === 'income') { if (t.wallet==='konto') incK+=amt; else incB+=amt; }
-    else { if (t.wallet==='konto') expK+=amt; else expB+=amt; }
+    const w = normalizeWallet(t.wallet);
+    if (t.type === 'income') { if (w==='konto') incK+=amt; else if (w==='bar') incB+=amt; }
+    else { if (w==='konto') expK+=amt; else if (w==='bar') expB+=amt; }
   });
   const inc = incK + incB, exp = expK + expB;
   document.getElementById('revInc').textContent = fmtEUR(inc);
@@ -1118,7 +1183,7 @@ function recItemHTML(r) {
   return `<div class="tx-item">
     <div class="tx-left"><div class="tx-icon">${r.type==='income'?'📈':'🔁'}</div>
       <div class="tx-info"><div class="tx-title">${r.title}</div>
-      <div class="tx-meta"><span>${meta}</span><span class="badge ${r.wallet==='konto'?'badge-konto':'badge-bar'}">${r.wallet==='konto'?'Konto':'Bar'}</span></div></div>
+      <div class="tx-meta"><span>${meta}</span>${walletBadgeHTML(r.wallet)}</div></div>
     </div>
     <div class="tx-right"><div class="tx-amount ${r.type==='income'?'green':'red'}">${r.type==='income'?'+':'-'}${fmtEUR(r.amount)}</div>
       <button class="tx-del" onclick="deleteRec('${r.id}')">Löschen</button></div>
@@ -1127,23 +1192,29 @@ function recItemHTML(r) {
 
 function renderRecurring() {
   const incomes = state.recurring.filter(r => r.type === 'income');
-  const expenses = state.recurring.filter(r => r.type !== 'income');
+  const expensesAll = state.recurring.filter(r => r.type !== 'income');
+  const expensesMain = expensesAll.filter(r => !['otto', 'paypal'].includes(normalizeWallet(r.wallet)));
+  const ottoList = expensesAll.filter(r => normalizeWallet(r.wallet) === 'otto');
+  const paypalList = expensesAll.filter(r => normalizeWallet(r.wallet) === 'paypal');
+
   const incSum = incomes.reduce((s, r) => s + toNum(r.amount), 0);
-  const expSum = expenses.reduce((s, r) => s + toNum(r.amount), 0);
+  const expSum = expensesAll.reduce((s, r) => s + toNum(r.amount), 0);
 
   document.getElementById('recIncSum').textContent = fmtEUR(incSum);
   document.getElementById('recIncCount').textContent = `${incomes.length} Einträge`;
   document.getElementById('recExpSum').textContent = fmtEUR(expSum);
-  document.getElementById('recExpCount').textContent = `${expenses.length} Einträge`;
+  document.getElementById('recExpCount').textContent = `${expensesAll.length} Einträge (inkl. OTTO & PayPal)`;
 
   document.getElementById('recIncomeList').innerHTML = incomes.map(recItemHTML).join('') || '<p class="muted">Keine fixen Einnahmen gespeichert.</p>';
-  document.getElementById('recExpenseList').innerHTML = expenses.map(recItemHTML).join('') || '<p class="muted">Keine fixen Ausgaben gespeichert.</p>';
+  document.getElementById('recExpenseList').innerHTML = expensesMain.map(recItemHTML).join('') || '<p class="muted">Keine fixen Ausgaben (Konto/Bar) gespeichert.</p>';
+  document.getElementById('recOttoList').innerHTML = ottoList.map(recItemHTML).join('') || '<p class="muted">Keine OTTO-Einträge gespeichert.</p>';
+  document.getElementById('recPaypalList').innerHTML = paypalList.map(recItemHTML).join('') || '<p class="muted">Keine PayPal-Einträge gespeichert.</p>';
 }
 
 function renderForecast() {
   const b = calcBalances();
-  let curK = b.konto, curB = b.bar;
-  const pts = [{ d: 0, date: todayISO(), konto: curK, bar: curB, total: curK + curB }];
+  let curK = b.konto, curB = b.bar, curOther = b.otto + b.paypal;
+  const pts = [{ d: 0, date: todayISO(), konto: curK, bar: curB, total: curK + curB + curOther }];
   const start = todayISO(), normalEvents = [], extraEvents = [], remCounts = {};
   const scheduleMap = buildRecurringScheduleMap(start, ui.forecastDays);
   state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
@@ -1155,20 +1226,22 @@ function renderForecast() {
       if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
       const amt = toNum(r.amount);
       const delta = r.type === 'income' ? amt : -amt;
-      if (r.wallet === 'konto') curK += delta; else curB += delta;
+      const w = normalizeWallet(r.wallet);
+      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
       if (r.limitType === 'count') remCounts[r.id]--;
       normalEvents.push({ ...r, date: dt });
     });
     state.planned.filter(p => p.date === dt).forEach(p => {
       const amt = toNum(p.amount);
       const delta = p.type === 'income' ? amt : -amt;
-      if (p.wallet === 'konto') curK += delta; else curB += delta;
+      const w = normalizeWallet(p.wallet);
+      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
       extraEvents.push(p);
     });
-    pts.push({ d: i, date: dt, konto: curK, bar: curB, total: curK + curB });
+    pts.push({ d: i, date: dt, konto: curK, bar: curB, total: curK + curB + curOther });
   }
 
-  document.getElementById('fcEndTotal').textContent = fmtEUR(curK + curB);
+  document.getElementById('fcEndTotal').textContent = fmtEUR(curK + curB + curOther);
   document.getElementById('fcEndSplit').textContent = `${fmtEUR(curK)} / ${fmtEUR(curB)}`;
 
   const W = 340, H = 150, pad = 16, vals = [0];
@@ -1191,7 +1264,7 @@ function renderForecast() {
     </svg>`;
 
   document.getElementById('fcNormalList').innerHTML = normalEvents.map(e => `
-    <div class="tx-item"><div class="tx-left"><div class="tx-icon">🔁</div><div class="tx-info"><div class="tx-title">${e.title}</div><div class="tx-meta"><span>${fmtDate(e.date)}</span><span class="badge ${e.wallet==='konto'?'badge-konto':'badge-bar'}">${e.wallet==='konto'?'Konto':'Bar'}</span></div></div></div>
+    <div class="tx-item"><div class="tx-left"><div class="tx-icon">🔁</div><div class="tx-info"><div class="tx-title">${e.title}</div><div class="tx-meta"><span>${fmtDate(e.date)}</span>${walletBadgeHTML(e.wallet)}</div></div></div>
     <div class="tx-right"><div class="tx-amount ${e.type==='income'?'green':'red'}">${e.type==='income'?'+':'-'}${fmtEUR(e.amount)}</div></div></div>`).join('') || '<p class="muted">Keine Fixkosten im Zeitraum.</p>';
 
   document.getElementById('fcExtraList').innerHTML = extraEvents.map(p => `
