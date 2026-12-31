@@ -75,6 +75,10 @@
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer;
     }
+    .btn-danger {
+      background: var(--red-bg); color: var(--red); border: 1px solid rgba(244,63,94,0.35);
+      border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
     main { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
     .tab-view { display: none; flex-direction: column; gap: 16px; }
     .tab-view.active { display: flex; }
@@ -274,12 +278,12 @@
       <div class="stat-card">
         <div class="s-label">Einnahmen (dieser Monat)</div>
         <div class="s-val green" id="monInc">0,00 €</div>
-        <div class="s-sub" id="monIncSub">Konto: 0 € · Bar: 0 €</div>
+        <div class="s-sub" id="monIncSub">Konto: 0,00 € · Bar: 0,00 €</div>
       </div>
       <div class="stat-card">
         <div class="s-label">Ausgaben (dieser Monat)</div>
         <div class="s-val red" id="monExp">0,00 €</div>
-        <div class="s-sub" id="monExpSub">Konto: 0 € · Bar: 0 €</div>
+        <div class="s-sub" id="monExpSub">Konto: 0,00 € · Bar: 0,00 €</div>
       </div>
     </div>
 
@@ -315,12 +319,12 @@
         <div class="stat-card">
           <div class="s-label">Einnahmen</div>
           <div class="s-val green" id="revInc">0,00 €</div>
-          <div class="s-sub" id="revIncSub">Konto: 0 € · Bar: 0 €</div>
+          <div class="s-sub" id="revIncSub">Konto: 0,00 € · Bar: 0,00 €</div>
         </div>
         <div class="stat-card">
           <div class="s-label">Ausgaben</div>
           <div class="s-val red" id="revExp">0,00 €</div>
-          <div class="s-sub" id="revExpSub">Konto: 0 € · Bar: 0 €</div>
+          <div class="s-sub" id="revExpSub">Konto: 0,00 € · Bar: 0,00 €</div>
         </div>
       </div>
       <div class="chart-wrap" style="margin-top:14px;" id="reviewChart"></div>
@@ -368,7 +372,7 @@
         </div>
         <div class="wallet-box">
           <div class="w-title">Konto / Bar am Ende</div>
-          <div class="w-val" style="font-size:13px;" id="fcEndSplit">0 € / 0 €</div>
+          <div class="w-val" style="font-size:13px;" id="fcEndSplit">0,00 € / 0,00 €</div>
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
@@ -648,6 +652,7 @@
       <button class="btn-secondary" onclick="exportJSON()">💾 Backup speichern (JSON)</button>
       <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📂 Backup laden (JSON)</button>
       <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)" />
+      <button class="btn-danger" onclick="resetAllData()">🗑️ Alle Daten löschen (auf 0 setzen)</button>
     </div>
   </div>
 </div>
@@ -677,29 +682,13 @@ function fmtDate(iso) {
 }
 
 function defaultState() {
-  const t = todayISO();
   return {
-    settings: { startKonto: 1200, startBar: 150, pin: '' },
-    transactions: [
-      { id: '1', type: 'income', wallet: 'konto', amount: 2400, date: t, title: 'Gehalt', category: 'Gehalt' },
-      { id: '2', type: 'expense', wallet: 'konto', amount: 680, date: t, title: 'Warmmiete', category: 'Wohnen/Miete' },
-      { id: '3', type: 'expense', wallet: 'bar', amount: 18.5, date: t, title: 'Bäcker & Kaffee', category: 'Lebensmittel' }
-    ],
-    recurring: [
-      { id: 'r1', type: 'income', wallet: 'konto', amount: 2400, day: 1, title: 'Gehalt', limitType: 'unlimited', remaining: null, endDate: '' },
-      { id: 'r2', type: 'expense', wallet: 'konto', amount: 680, day: 1, title: 'Warmmiete', limitType: 'unlimited', remaining: null, endDate: '' },
-      { id: 'r3', type: 'expense', wallet: 'konto', amount: 89, day: 15, title: 'Laptop-Rate', limitType: 'count', remaining: 8, endDate: '' }
-    ],
-    planned: [
-      { id: 'p1', type: 'expense', wallet: 'konto', amount: 240, date: addDaysISO(t, 12), title: 'Autoversicherung' }
-    ],
-    budgets: [
-      { category: 'Lebensmittel', limit: 350 },
-      { category: 'Freizeit', limit: 150 }
-    ],
-    goals: [
-      { id: 'g1', title: 'Urlaub', target: 1500, saved: 420 }
-    ]
+    settings: { startKonto: 0, startBar: 0, pin: '' },
+    transactions: [],
+    recurring: [],
+    planned: [],
+    budgets: [],
+    goals: []
   };
 }
 
@@ -711,6 +700,13 @@ function loadState() {
   return defaultState();
 }
 function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function resetAllData() {
+  if (!confirm('Wirklich alle Einträge, Fixkosten, Ziele und Startwerte auf 0 zurücksetzen?')) return;
+  state = defaultState();
+  persist();
+  closeModal('settingsModal');
+  renderAll();
+}
 
 function initPin() {
   if (state.settings.pin && state.settings.pin.length === 4) {
