@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#0b0f19" />
   <link rel="icon" href="data:," />
   <link rel="manifest" href="manifest.json" />
-  <title>FinanzCheck</title>
+  <title>FinanzCheck – Kachel-Design</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -27,9 +27,10 @@
       --blue: #38bdf8;
       --blue-bg: rgba(56, 189, 248, 0.14);
       --indigo: #818cf8;
+      --indigo-bg: rgba(129, 140, 248, 0.14);
       --amber: #f59e0b;
       --amber-bg: rgba(245, 158, 11, 0.14);
-      --radius: 16px;
+      --radius: 18px;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-top: env(safe-area-inset-top, 0px);
     }
@@ -40,7 +41,7 @@
       color: var(--text);
       min-height: 100vh;
       padding-top: var(--safe-top);
-      padding-bottom: calc(88px + var(--safe-bottom));
+      padding-bottom: calc(92px + var(--safe-bottom));
       overflow-x: hidden;
     }
     header {
@@ -79,39 +80,52 @@
       background: var(--red-bg); color: var(--red); border: 1px solid rgba(244,63,94,0.35);
       border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer;
     }
-    main { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-    .tab-view { display: none; flex-direction: column; gap: 16px; }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .tab-view { display: none; flex-direction: column; gap: 14px; }
     .tab-view.active { display: flex; }
+
+    .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .tile {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 112px; cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .tile:active { transform: scale(0.97); }
+    .tile-wide {
+      grid-column: span 2; min-height: 104px;
+      background: linear-gradient(145deg, #16223d, #101728); border-color: #2c3e66;
+    }
+    .tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tile-ico {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+      background: rgba(255,255,255,0.06);
+    }
+    .tile-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 10px; }
+    .tile-value { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; margin-top: 2px; }
+    .tile-wide .tile-value { font-size: 32px; }
+    .tile-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .tile-arrow { font-size: 13px; color: var(--muted); }
+
+    .tile-konto .tile-ico { background: var(--indigo-bg); }
+    .tile-bar .tile-ico { background: var(--green-bg); }
+    .tile-inc .tile-ico { background: var(--green-bg); }
+    .tile-exp .tile-ico { background: var(--red-bg); }
+    .tile-rec .tile-ico { background: var(--blue-bg); }
+    .tile-fc .tile-ico { background: var(--amber-bg); }
+    .tile-goal .tile-ico { background: var(--blue-bg); }
+    .tile-bud .tile-ico { background: var(--indigo-bg); }
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 16px;
     }
-    .balance-hero {
-      background: linear-gradient(145deg, #162038, #101728);
-      border: 1px solid #2b3a5c; border-radius: 20px; padding: 18px;
-    }
-    .balance-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
-    .balance-total { font-size: 32px; font-weight: 800; margin-top: 4px; letter-spacing: -0.5px; }
-    .wallet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    .wallet-box {
-      background: rgba(11, 15, 25, 0.55); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px;
-    }
-    .wallet-box .w-title { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-    .wallet-box .w-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
-
-    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .stat-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
-    }
-    .stat-card .s-label { font-size: 12px; color: var(--muted); }
-    .stat-card .s-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
-    .stat-card .s-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
-
     .green { color: var(--green); }
     .red { color: var(--red); }
     .blue { color: var(--blue); }
+    .indigo { color: var(--indigo); }
+    .amber { color: var(--amber); }
 
     .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
     .section-title { font-size: 15px; font-weight: 700; }
@@ -146,7 +160,7 @@
       padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 600;
       background: rgba(255,255,255,0.06); color: var(--muted);
     }
-    .badge-konto { background: rgba(129,140,248,0.16); color: var(--indigo); }
+    .badge-konto { background: var(--indigo-bg); color: var(--indigo); }
     .badge-bar { background: var(--green-bg); color: var(--green); }
     .badge-extra { background: var(--amber-bg); color: var(--amber); }
     .tx-right { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
@@ -155,6 +169,12 @@
 
     .progress-bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 6px; }
     .progress-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat-card .s-label { font-size: 12px; color: var(--muted); }
+    .stat-card .s-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .stat-card .s-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
 
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
@@ -259,39 +279,59 @@
 
 <main>
   <section id="tab-home" class="tab-view active">
-    <div class="balance-hero">
-      <div class="balance-label">Gesamtvermögen (Konto + Bar)</div>
-      <div class="balance-total" id="balTotal">0,00 €</div>
-      <div class="wallet-grid">
-        <div class="wallet-box">
-          <div class="w-title">🏦 Bankkonto</div>
-          <div class="w-val blue" id="balKonto">0,00 €</div>
+    <div class="tile-grid">
+      <div class="tile tile-wide" onclick="jumpFilter('all')">
+        <div class="tile-top">
+          <span class="muted" style="text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Gesamtvermögen</span>
+          <span class="badge badge-konto" id="tileTotalCount">0 Buchungen</span>
         </div>
-        <div class="wallet-box">
-          <div class="w-title">💵 Bargeld</div>
-          <div class="w-val green" id="balBar">0,00 €</div>
-        </div>
+        <div class="tile-value" id="balTotal">0,00 €</div>
+        <div class="tile-sub" id="tileTotalSub">Bankkonto + Bargeld live berechnet</div>
+      </div>
+
+      <div class="tile tile-konto" onclick="jumpFilter('konto')">
+        <div class="tile-top"><div class="tile-ico">🏦</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Bankkonto</div><div class="tile-value indigo" id="balKonto">0,00 €</div><div class="tile-sub" id="tileKontoSub">0 Umsätze</div></div>
+      </div>
+
+      <div class="tile tile-bar" onclick="jumpFilter('bar')">
+        <div class="tile-top"><div class="tile-ico">💵</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Bargeld</div><div class="tile-value green" id="balBar">0,00 €</div><div class="tile-sub" id="tileBarSub">0 Umsätze</div></div>
+      </div>
+
+      <div class="tile tile-inc" onclick="jumpFilter('income')">
+        <div class="tile-top"><div class="tile-ico">📈</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Einnahmen (Monat)</div><div class="tile-value green" id="monInc">0,00 €</div><div class="tile-sub" id="monIncSub">K: 0 € · B: 0 €</div></div>
+      </div>
+
+      <div class="tile tile-exp" onclick="jumpFilter('expense')">
+        <div class="tile-top"><div class="tile-ico">📉</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Ausgaben (Monat)</div><div class="tile-value red" id="monExp">0,00 €</div><div class="tile-sub" id="monExpSub">K: 0 € · B: 0 €</div></div>
+      </div>
+
+      <div class="tile tile-rec" onclick="switchTabByName('recurring')">
+        <div class="tile-top"><div class="tile-ico">🔁</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Fixkosten / Monat</div><div class="tile-value blue" id="tileRecSum">0,00 €</div><div class="tile-sub" id="tileRecCount">0 Einträge</div></div>
+      </div>
+
+      <div class="tile tile-fc" onclick="switchTabByName('forecast')">
+        <div class="tile-top"><div class="tile-ico">🔮</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Prognose (+30 T.)</div><div class="tile-value amber" id="tileFcSum">0,00 €</div><div class="tile-sub" id="tileFcSub">0 Einmalzahlungen</div></div>
+      </div>
+
+      <div class="tile tile-goal" onclick="switchTabByName('goals')">
+        <div class="tile-top"><div class="tile-ico">🎯</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Sparziele</div><div class="tile-value blue" id="tileGoalSum">0,00 €</div><div class="tile-sub" id="tileGoalSub">0 Ziele angelegt</div></div>
+      </div>
+
+      <div class="tile tile-bud" onclick="switchTabByName('goals')">
+        <div class="tile-top"><div class="tile-ico">📊</div><span class="tile-arrow">›</span></div>
+        <div><div class="tile-label">Monats-Budgets</div><div class="tile-value indigo" id="tileBudSum">0</div><div class="tile-sub" id="tileBudSub">Limits aktiv</div></div>
       </div>
     </div>
 
-    <div class="stats-row">
-      <div class="stat-card">
-        <div class="s-label">Einnahmen (dieser Monat)</div>
-        <div class="s-val green" id="monInc">0,00 €</div>
-        <div class="s-sub" id="monIncSub">Konto: 0,00 € · Bar: 0,00 €</div>
-      </div>
-      <div class="stat-card">
-        <div class="s-label">Ausgaben (dieser Monat)</div>
-        <div class="s-val red" id="monExp">0,00 €</div>
-        <div class="s-sub" id="monExpSub">Konto: 0,00 € · Bar: 0,00 €</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="section-header">
-        <span class="section-title">Umsätze</span>
-        <span class="muted" id="txCount">0 Einträge</span>
-      </div>
+    <div class="card" id="txSection">
+      <div class="section-header"><span class="section-title">Letzte Umsätze</span><span class="muted" id="txCount">0 Einträge</span></div>
       <input type="text" id="txSearch" class="search-box" placeholder="🔍 Suchen (z. B. REWE, Miete, Bar)..." oninput="renderAll()" />
       <div class="chips" id="txFilterChips">
         <button class="chip active" onclick="setTxFilter('all', this)">Alle</button>
@@ -306,9 +346,7 @@
 
   <section id="tab-review" class="tab-view">
     <div class="card">
-      <div class="section-header">
-        <span class="section-title">Rückblick-Zeitraum</span>
-      </div>
+      <div class="section-header"><span class="section-title">Rückblick-Zeitraum</span></div>
       <div class="chips" id="reviewChips">
         <button class="chip active" onclick="setReviewRange(7, this)">Letzte 7 Tage</button>
         <button class="chip" onclick="setReviewRange(30, this)">Letzte 30 Tage</button>
@@ -316,32 +354,18 @@
         <button class="chip" onclick="setReviewRange(9999, this)">Alle</button>
       </div>
       <div class="stats-row" style="margin-top:12px;">
-        <div class="stat-card">
-          <div class="s-label">Einnahmen</div>
-          <div class="s-val green" id="revInc">0,00 €</div>
-          <div class="s-sub" id="revIncSub">Konto: 0,00 € · Bar: 0,00 €</div>
-        </div>
-        <div class="stat-card">
-          <div class="s-label">Ausgaben</div>
-          <div class="s-val red" id="revExp">0,00 €</div>
-          <div class="s-sub" id="revExpSub">Konto: 0,00 € · Bar: 0,00 €</div>
-        </div>
+        <div class="stat-card"><div class="s-label">Einnahmen</div><div class="s-val green" id="revInc">0,00 €</div><div class="s-sub" id="revIncSub">Konto: 0,00 € · Bar: 0,00 €</div></div>
+        <div class="stat-card"><div class="s-label">Ausgaben</div><div class="s-val red" id="revExp">0,00 €</div><div class="s-sub" id="revExpSub">Konto: 0,00 € · Bar: 0,00 €</div></div>
       </div>
       <div class="chart-wrap" style="margin-top:14px;" id="reviewChart"></div>
     </div>
-    <div class="card">
-      <div class="section-header"><span class="section-title" id="revListTitle">Einzelaufstellung</span></div>
-      <div class="tx-list" id="revList"></div>
-    </div>
+    <div class="card"><div class="section-header"><span class="section-title">Einzelaufstellung</span></div><div class="tx-list" id="revList"></div></div>
   </section>
 
   <section id="tab-recurring" class="tab-view">
     <div class="card">
       <div class="section-header">
-        <div>
-          <div class="section-title">Fixkosten & Raten</div>
-          <div class="muted">Monatliche Buchungen inkl. Laufzeit</div>
-        </div>
+        <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Monatliche Buchungen inkl. Laufzeit</div></div>
         <button class="btn-primary" onclick="openRecModal()">+ Hinzufügen</button>
       </div>
       <button class="btn-secondary" style="width:100%;margin-bottom:12px;" onclick="bookAllRecurringForCurrentMonth()">📅 Alle fälligen Fixkosten für diesen Monat buchen</button>
@@ -352,10 +376,7 @@
   <section id="tab-forecast" class="tab-view">
     <div class="card">
       <div class="section-header">
-        <div>
-          <div class="section-title">Zukunfts-Vorschau</div>
-          <div class="muted">Verlauf & geplante Einmalzahlungen</div>
-        </div>
+        <div><div class="section-title">Zukunfts-Vorschau</div><div class="muted">Verlauf & geplante Einmalzahlungen</div></div>
         <button class="btn-secondary" onclick="openPlannedModal()">+ Einmalig</button>
       </div>
       <div class="chips" id="fcChips">
@@ -365,15 +386,9 @@
         <button class="chip" onclick="setForecastDays(180, this)">6 Monate</button>
         <button class="chip" onclick="setForecastDays(365, this)">12 Monate</button>
       </div>
-      <div class="wallet-grid" style="margin-top:12px;">
-        <div class="wallet-box">
-          <div class="w-title">Prognose Gesamt</div>
-          <div class="w-val" id="fcEndTotal">0,00 €</div>
-        </div>
-        <div class="wallet-box">
-          <div class="w-title">Konto / Bar am Ende</div>
-          <div class="w-val" style="font-size:13px;" id="fcEndSplit">0,00 € / 0,00 €</div>
-        </div>
+      <div class="stats-row" style="margin-top:12px;">
+        <div class="stat-card"><div class="s-label">Prognose Gesamt</div><div class="s-val" id="fcEndTotal">0,00 €</div></div>
+        <div class="stat-card"><div class="s-label">Konto / Bar am Ende</div><div class="s-val" style="font-size:13px;" id="fcEndSplit">0,00 € / 0,00 €</div></div>
       </div>
       <div class="chips" style="margin-top:10px;">
         <button class="chip active" id="toggleTotal" onclick="toggleLine('total')">Gesamt</button>
@@ -382,36 +397,21 @@
       </div>
       <div class="chart-wrap" style="margin-top:10px;" id="forecastChart"></div>
     </div>
-
-    <div class="card">
-      <div class="section-header"><span class="section-title">Normale Fixkosten & Raten (Zeitraum)</span></div>
-      <div class="tx-list" id="fcNormalList"></div>
-    </div>
-
-    <div class="card">
-      <div class="section-header"><span class="section-title">Außer der Reihe (Geplante Einmalzahlungen)</span></div>
-      <div class="tx-list" id="fcExtraList"></div>
-    </div>
+    <div class="card"><div class="section-header"><span class="section-title">Normale Fixkosten & Raten (Zeitraum)</span></div><div class="tx-list" id="fcNormalList"></div></div>
+    <div class="card"><div class="section-header"><span class="section-title">Außer der Reihe (Geplante Einmalzahlungen)</span></div><div class="tx-list" id="fcExtraList"></div></div>
   </section>
 
   <section id="tab-goals" class="tab-view">
     <div class="card">
       <div class="section-header">
-        <div>
-          <div class="section-title">Monats-Budgets</div>
-          <div class="muted">Limits für den aktuellen Monat</div>
-        </div>
+        <div><div class="section-title">Monats-Budgets</div><div class="muted">Limits für den aktuellen Monat</div></div>
         <button class="btn-secondary" onclick="openBudgetModal()">+ Limit</button>
       </div>
       <div class="tx-list" id="budgetList"></div>
     </div>
-
     <div class="card">
       <div class="section-header">
-        <div>
-          <div class="section-title">Sparziele (Töpfe)</div>
-          <div class="muted">Rücklagen im Blick behalten</div>
-        </div>
+        <div><div class="section-title">Sparziele (Töpfe)</div><div class="muted">Rücklagen im Blick behalten</div></div>
         <button class="btn-primary" onclick="openGoalModal()">+ Ziel</button>
       </div>
       <div class="tx-list" id="goalList"></div>
@@ -420,26 +420,21 @@
 </main>
 
 <nav class="bottom-nav">
-  <button class="nav-btn active" onclick="switchTab('home', this)"><span class="ico">🏠</span><span>Übersicht</span></button>
-  <button class="nav-btn" onclick="switchTab('review', this)"><span class="ico">📊</span><span>Rückblick</span></button>
-  <button class="nav-btn" onclick="switchTab('recurring', this)"><span class="ico">🔁</span><span>Fixkosten</span></button>
-  <button class="nav-btn" onclick="switchTab('forecast', this)"><span class="ico">🔮</span><span>Vorschau</span></button>
-  <button class="nav-btn" onclick="switchTab('goals', this)"><span class="ico">🎯</span><span>Ziele</span></button>
+  <button class="nav-btn active" data-tab="home" onclick="switchTab('home', this)"><span class="ico">▦</span><span>Kacheln</span></button>
+  <button class="nav-btn" data-tab="review" onclick="switchTab('review', this)"><span class="ico">📊</span><span>Rückblick</span></button>
+  <button class="nav-btn" data-tab="recurring" onclick="switchTab('recurring', this)"><span class="ico">🔁</span><span>Fixkosten</span></button>
+  <button class="nav-btn" data-tab="forecast" onclick="switchTab('forecast', this)"><span class="ico">🔮</span><span>Vorschau</span></button>
+  <button class="nav-btn" data-tab="goals" onclick="switchTab('goals', this)"><span class="ico">🎯</span><span>Ziele</span></button>
 </nav>
 
 <div class="modal-backdrop" id="txModal">
   <div class="modal">
-    <div class="modal-header">
-      <h3>Neue Buchung</h3>
-      <button class="icon-btn" onclick="closeModal('txModal')">✕</button>
-    </div>
-
+    <div class="modal-header"><h3>Neue Buchung</h3><button class="icon-btn" onclick="closeModal('txModal')">✕</button></div>
     <div class="scan-box">
       <input type="file" id="receiptInput" accept="image/*" capture="environment" style="display:none;" onchange="scanReceipt(event)" />
       <button class="btn-secondary" style="width:100%;" onclick="document.getElementById('receiptInput').click()">📸 Kassenbon scannen (OCR)</button>
       <div class="muted" id="scanStatus" style="margin-top:6px;">Erkennt Betrag, Datum, Laden & Bar/Konto automatisch</div>
     </div>
-
     <div class="seg-toggle" style="margin-bottom:10px;">
       <button class="seg-btn active-exp" id="txTypeExp" onclick="setTxType('expense')">Ausgabe</button>
       <button class="seg-btn" id="txTypeInc" onclick="setTxType('income')">Einnahme</button>
@@ -449,21 +444,11 @@
       <button class="seg-btn" id="txWalBar" onclick="setTxWallet('bar')">💵 Bargeld</button>
     </div>
     <div class="form-row">
-      <div class="form-group">
-        <label>Betrag (€)</label>
-        <input type="number" step="0.01" id="txAmount" placeholder="0.00" />
-      </div>
-      <div class="form-group">
-        <label>Datum</label>
-        <input type="date" id="txDate" />
-      </div>
+      <div class="form-group"><label>Betrag (€)</label><input type="number" step="0.01" id="txAmount" placeholder="0.00" /></div>
+      <div class="form-group"><label>Datum</label><input type="date" id="txDate" /></div>
     </div>
-    <div class="form-group">
-      <label>Zweck / Beschreibung</label>
-      <input type="text" id="txTitle" placeholder="z. B. REWE Einkauf, Bäcker, Gehalt..." />
-    </div>
-    <div class="form-group">
-      <label>Kategorie</label>
+    <div class="form-group"><label>Zweck / Beschreibung</label><input type="text" id="txTitle" placeholder="z. B. REWE Einkauf, Bäcker, Gehalt..." /></div>
+    <div class="form-group"><label>Kategorie</label>
       <select id="txCat">
         <option value="Lebensmittel">🛒 Lebensmittel</option>
         <option value="Wohnen/Miete">🏠 Wohnen/Miete</option>
@@ -484,43 +469,54 @@
 
 <div class="modal-backdrop" id="recModal">
   <div class="modal">
-    <div class="modal-header">
-      <h3>Fixkosten / Rate speichern</h3>
-      <button class="icon-btn" onclick="closeModal('recModal')">✕</button>
+    <div class="modal-header"><h3>Fixkosten / Rate speichern</h3><button class="icon-btn" onclick="closeModal('recModal')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label>Typ</label><select id="recType"><option value="expense">Ausgabe</option><option value="income">Einnahme</option></select></div>
+      <div class="form-group"><label>Kasse</label><select id="recWallet"><option value="konto">🏦 Bankkonto</option><option value="bar">💵 Bargeld</option></select></div>
     </div>
     <div class="form-row">
-      <div class="form-group">
-        <label>Typ</label>
-        <select id="recType">
-          <option value="expense">Ausgabe</option>
-          <option value="income">Einnahme</option>
+      <div class="form-group"><label>Betrag (€)</label><input type="number" step="0.01" id="recAmount" placeholder="0.00" /></div>
+      <div class="form-group"><label>Tag im Monat</label>
+        <select id="recDay">
+          <option value="1">1. des Monats</option>
+          <option value="2">2. des Monats</option>
+          <option value="3">3. des Monats</option>
+          <option value="4">4. des Monats</option>
+          <option value="5">5. des Monats</option>
+          <option value="6">6. des Monats</option>
+          <option value="7">7. des Monats</option>
+          <option value="8">8. des Monats</option>
+          <option value="9">9. des Monats</option>
+          <option value="10">10. des Monats</option>
+          <option value="11">11. des Monats</option>
+          <option value="12">12. des Monats</option>
+          <option value="13">13. des Monats</option>
+          <option value="14">14. des Monats</option>
+          <option value="15">15. des Monats</option>
+          <option value="16">16. des Monats</option>
+          <option value="17">17. des Monats</option>
+          <option value="18">18. des Monats</option>
+          <option value="19">19. des Monats</option>
+          <option value="20">20. des Monats</option>
+          <option value="21">21. des Monats</option>
+          <option value="22">22. des Monats</option>
+          <option value="23">23. des Monats</option>
+          <option value="24">24. des Monats</option>
+          <option value="25">25. des Monats</option>
+          <option value="26">26. des Monats</option>
+          <option value="27">27. des Monats</option>
+          <option value="28">28. des Monats</option>
+          <option value="29">29. des Monats</option>
+          <option value="30">30. des Monats</option>
+          <option value="31">31. des Monats</option>
+          <option value="LAST">Letzter Tag des Monats</option>
+          <option value="LAST_WORKDAY">Letzter Werktag (Mo–Fr)</option>
         </select>
       </div>
-      <div class="form-group">
-        <label>Kasse</label>
-        <select id="recWallet">
-          <option value="konto">🏦 Bankkonto</option>
-          <option value="bar">💵 Bargeld</option>
-        </select>
-      </div>
     </div>
+    <div class="form-group"><label>Zweck</label><input type="text" id="recTitle" placeholder="z. B. Miete, Laptop-Rate, Gehalt" /></div>
     <div class="form-row">
-      <div class="form-group">
-        <label>Betrag (€)</label>
-        <input type="number" step="0.01" id="recAmount" placeholder="0.00" />
-      </div>
-      <div class="form-group">
-        <label>Tag im Monat (1–28)</label>
-        <input type="number" min="1" max="28" id="recDay" value="1" />
-      </div>
-    </div>
-    <div class="form-group">
-      <label>Zweck</label>
-      <input type="text" id="recTitle" placeholder="z. B. Miete, Laptop-Rate, Gehalt" />
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Laufzeit-Typ</label>
+      <div class="form-group"><label>Laufzeit-Typ</label>
         <select id="recLimitType" onchange="toggleRecLimitFields()">
           <option value="unlimited">Unbegrenzt</option>
           <option value="count">Feste Ratenanzahl</option>
@@ -539,52 +535,24 @@
 
 <div class="modal-backdrop" id="plannedModal">
   <div class="modal">
-    <div class="modal-header">
-      <h3>Geplante Einmalzahlung</h3>
-      <button class="icon-btn" onclick="closeModal('plannedModal')">✕</button>
+    <div class="modal-header"><h3>Geplante Einmalzahlung</h3><button class="icon-btn" onclick="closeModal('plannedModal')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label>Typ</label><select id="plType"><option value="expense">Ausgabe</option><option value="income">Einnahme</option></select></div>
+      <div class="form-group"><label>Kasse</label><select id="plWallet"><option value="konto">🏦 Bankkonto</option><option value="bar">💵 Bargeld</option></select></div>
     </div>
     <div class="form-row">
-      <div class="form-group">
-        <label>Typ</label>
-        <select id="plType">
-          <option value="expense">Ausgabe</option>
-          <option value="income">Einnahme</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Kasse</label>
-        <select id="plWallet">
-          <option value="konto">🏦 Bankkonto</option>
-          <option value="bar">💵 Bargeld</option>
-        </select>
-      </div>
+      <div class="form-group"><label>Betrag (€)</label><input type="number" step="0.01" id="plAmount" placeholder="0.00" /></div>
+      <div class="form-group"><label>Datum</label><input type="date" id="plDate" /></div>
     </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Betrag (€)</label>
-        <input type="number" step="0.01" id="plAmount" placeholder="0.00" />
-      </div>
-      <div class="form-group">
-        <label>Datum</label>
-        <input type="date" id="plDate" />
-      </div>
-    </div>
-    <div class="form-group">
-      <label>Zweck (Außer der Reihe)</label>
-      <input type="text" id="plTitle" placeholder="z. B. Autoversicherung, Werkstatt" />
-    </div>
+    <div class="form-group"><label>Zweck (Außer der Reihe)</label><input type="text" id="plTitle" placeholder="z. B. Autoversicherung, Werkstatt" /></div>
     <button class="btn-primary" style="width:100%;padding:12px;" onclick="savePlanned()">Einplanen</button>
   </div>
 </div>
 
 <div class="modal-backdrop" id="budgetModal">
   <div class="modal">
-    <div class="modal-header">
-      <h3>Monats-Limit setzen</h3>
-      <button class="icon-btn" onclick="closeModal('budgetModal')">✕</button>
-    </div>
-    <div class="form-group">
-      <label>Kategorie</label>
+    <div class="modal-header"><h3>Monats-Limit setzen</h3><button class="icon-btn" onclick="closeModal('budgetModal')">✕</button></div>
+    <div class="form-group"><label>Kategorie</label>
       <select id="budCat">
         <option value="Lebensmittel">🛒 Lebensmittel</option>
         <option value="Freizeit">🎉 Freizeit</option>
@@ -593,33 +561,18 @@
         <option value="Sonstiges">📦 Sonstiges</option>
       </select>
     </div>
-    <div class="form-group">
-      <label>Monatliches Limit (€)</label>
-      <input type="number" step="1" id="budLimit" placeholder="z. B. 350" />
-    </div>
+    <div class="form-group"><label>Monatliches Limit (€)</label><input type="number" step="1" id="budLimit" placeholder="z. B. 350" /></div>
     <button class="btn-primary" style="width:100%;padding:12px;" onclick="saveBudget()">Limit speichern</button>
   </div>
 </div>
 
 <div class="modal-backdrop" id="goalModal">
   <div class="modal">
-    <div class="modal-header">
-      <h3>Neues Sparziel</h3>
-      <button class="icon-btn" onclick="closeModal('goalModal')">✕</button>
-    </div>
-    <div class="form-group">
-      <label>Name des Sparziels</label>
-      <input type="text" id="goalTitle" placeholder="z. B. Urlaub, Notgroschen" />
-    </div>
+    <div class="modal-header"><h3>Neues Sparziel</h3><button class="icon-btn" onclick="closeModal('goalModal')">✕</button></div>
+    <div class="form-group"><label>Name des Sparziels</label><input type="text" id="goalTitle" placeholder="z. B. Urlaub, Notgroschen" /></div>
     <div class="form-row">
-      <div class="form-group">
-        <label>Zielbetrag (€)</label>
-        <input type="number" id="goalTarget" placeholder="1500" />
-      </div>
-      <div class="form-group">
-        <label>Bereits gespart (€)</label>
-        <input type="number" id="goalSaved" value="0" />
-      </div>
+      <div class="form-group"><label>Zielbetrag (€)</label><input type="number" id="goalTarget" placeholder="1500" /></div>
+      <div class="form-group"><label>Bereits gespart (€)</label><input type="number" id="goalSaved" value="0" /></div>
     </div>
     <button class="btn-primary" style="width:100%;padding:12px;" onclick="saveGoal()">Sparziel anlegen</button>
   </div>
@@ -627,26 +580,13 @@
 
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
-    <div class="modal-header">
-      <h3>Einstellungen & Backup</h3>
-      <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
-    </div>
+    <div class="modal-header"><h3>Einstellungen & Backup</h3><button class="icon-btn" onclick="closeModal('settingsModal')">✕</button></div>
     <div class="form-row">
-      <div class="form-group">
-        <label>Startguthaben Bankkonto (€)</label>
-        <input type="number" step="0.01" id="setStartKonto" />
-      </div>
-      <div class="form-group">
-        <label>Startguthaben Bargeld (€)</label>
-        <input type="number" step="0.01" id="setStartBar" />
-      </div>
+      <div class="form-group"><label>Startguthaben Bankkonto (€)</label><input type="number" step="0.01" id="setStartKonto" /></div>
+      <div class="form-group"><label>Startguthaben Bargeld (€)</label><input type="number" step="0.01" id="setStartBar" /></div>
     </div>
-    <div class="form-group">
-      <label>App-Lock PIN (4 Ziffern, leer = aus)</label>
-      <input type="password" maxlength="4" inputmode="numeric" id="setPin" placeholder="z. B. 1234" />
-    </div>
+    <div class="form-group"><label>App-Lock PIN (4 Ziffern, leer = aus)</label><input type="password" maxlength="4" inputmode="numeric" id="setPin" placeholder="z. B. 1234" /></div>
     <button class="btn-primary" style="width:100%;margin-bottom:14px;" onclick="saveSettings()">Einstellungen speichern</button>
-
     <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
       <button class="btn-secondary" onclick="exportCSV()">📊 CSV-Export (Excel / Numbers)</button>
       <button class="btn-secondary" onclick="exportJSON()">💾 Backup speichern (JSON)</button>
@@ -668,71 +608,64 @@ let state = loadState();
 let ui = { txType: 'expense', txWallet: 'konto', txFilter: 'all', reviewDays: 7, forecastDays: 30, lines: { total: true, konto: true, bar: true } };
 let pinInput = '';
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
+function todayISO() {
+  const now = new Date();
+  const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 function addDaysISO(base, d) {
   const dt = new Date(base + 'T12:00:00'); dt.setDate(dt.getDate() + d);
-  return dt.toISOString().slice(0, 10);
+  const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), day = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
-function fmtEUR(n) {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
+function fmtEUR(n) { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0); }
+function fmtDate(iso) { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
+
+function getRecurringDueDateForMonth(year, monthIndex, dayRule) {
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+  let day = lastDay;
+  if (dayRule !== 'LAST' && dayRule !== 'LAST_WORKDAY') {
+    day = Math.min(parseInt(dayRule, 10) || 1, lastDay);
+  }
+  const dt = new Date(year, monthIndex, day, 12, 0, 0);
+  if (dayRule === 'LAST_WORKDAY') {
+    while (dt.getDay() === 0 || dt.getDay() === 6) {
+      dt.setDate(dt.getDate() - 1);
+    }
+  }
+  const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
-function fmtDate(iso) {
-  if (!iso) return '';
-  const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`;
+function formatRecSchedule(dayRule) {
+  if (dayRule === 'LAST') return 'Letzter Tag des Monats';
+  if (dayRule === 'LAST_WORKDAY') return 'Letzter Werktag (Mo–Fr)';
+  return `Am ${dayRule}. jeden Monats`;
 }
 
 function defaultState() {
-  return {
-    settings: { startKonto: 0, startBar: 0, pin: '' },
-    transactions: [],
-    recurring: [],
-    planned: [],
-    budgets: [],
-    goals: []
-  };
+  return { settings: { startKonto: 0, startBar: 0, pin: '' }, transactions: [], recurring: [], planned: [], budgets: [], goals: [] };
 }
-
 function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch(e) {}
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch(e) {}
   return defaultState();
 }
 function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 function resetAllData() {
   if (!confirm('Wirklich alle Einträge, Fixkosten, Ziele und Startwerte auf 0 zurücksetzen?')) return;
-  state = defaultState();
-  persist();
-  closeModal('settingsModal');
-  renderAll();
+  state = defaultState(); persist(); closeModal('settingsModal'); renderAll();
 }
 
-function initPin() {
-  if (state.settings.pin && state.settings.pin.length === 4) {
-    document.getElementById('pinOverlay').classList.add('open');
-  }
-}
+function initPin() { if (state.settings.pin && state.settings.pin.length === 4) document.getElementById('pinOverlay').classList.add('open'); }
 function pinPress(d) {
-  if (pinInput.length >= 4) return;
-  pinInput += d; updatePinDots();
+  if (pinInput.length >= 4) return; pinInput += d; updatePinDots();
   if (pinInput.length === 4) {
-    if (pinInput === state.settings.pin) {
-      document.getElementById('pinOverlay').classList.remove('open');
-      pinInput = ''; updatePinDots();
-    } else {
-      document.getElementById('pinMsg').textContent = 'Falsche PIN – nochmal versuchen';
-      pinInput = ''; setTimeout(updatePinDots, 150);
-    }
+    if (pinInput === state.settings.pin) { document.getElementById('pinOverlay').classList.remove('open'); pinInput = ''; updatePinDots(); }
+    else { document.getElementById('pinMsg').textContent = 'Falsche PIN – nochmal versuchen'; pinInput = ''; setTimeout(updatePinDots, 150); }
   }
 }
 function pinBack() { pinInput = pinInput.slice(0, -1); updatePinDots(); }
 function pinClear() { pinInput = ''; updatePinDots(); }
-function updatePinDots() {
-  document.querySelectorAll('#pinDots .pin-dot').forEach((el, i) => {
-    el.classList.toggle('filled', i < pinInput.length);
-  });
-}
+function updatePinDots() { document.querySelectorAll('#pinDots .pin-dot').forEach((el, i) => el.classList.toggle('filled', i < pinInput.length)); }
 
 function switchTab(name, btn) {
   document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
@@ -741,6 +674,16 @@ function switchTab(name, btn) {
   btn.classList.add('active');
   renderAll();
 }
+function switchTabByName(name) {
+  const btn = document.querySelector(`.nav-btn[data-tab="${name}"]`);
+  if (btn) switchTab(name, btn);
+}
+function jumpFilter(f) {
+  const chip = Array.from(document.querySelectorAll('#txFilterChips .chip')).find(c => c.getAttribute('onclick').includes(`'${f}'`));
+  if (chip) setTxFilter(f, chip);
+  document.getElementById('txSection').scrollIntoView({ behavior: 'smooth' });
+}
+
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
@@ -772,10 +715,8 @@ async function scanReceipt(e) {
     const text = res.data.text || '';
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
     if (lines.length) document.getElementById('txTitle').value = lines[0].slice(0, 32);
-
     const amountMatch = text.match(/(?:SUMME|GESAMT|TOTAL|BAR|EC)[^\d]{0,12}(\d+[.,]\d{2})/i) || text.match(/(\d+[.,]\d{2})\s*(?:€|EUR)/i);
     if (amountMatch) document.getElementById('txAmount').value = amountMatch[1].replace(',', '.');
-
     const dateMatch = text.match(/(\d{2})\.(\d{2})\.(20\d{2}|\d{2})/);
     if (dateMatch) {
       const y = dateMatch[3].length === 2 ? '20' + dateMatch[3] : dateMatch[3];
@@ -798,11 +739,14 @@ function saveTx() {
   if (!amount || amount <= 0) return alert('Bitte einen gültigen Betrag eingeben.');
   state.transactions.unshift({ id: Date.now().toString(), type: ui.txType, wallet: ui.txWallet, amount, date, title, category });
   if (document.getElementById('txRepeat').checked) {
-    state.recurring.push({ id: 'r'+Date.now(), type: ui.txType, wallet: ui.txWallet, amount, day: Math.min(28, parseInt(date.split('-')[2])), title, limitType: 'unlimited', remaining: null, endDate: '' });
+    state.recurring.push({ id: 'r'+Date.now(), type: ui.txType, wallet: ui.txWallet, amount, day: String(Math.min(31, parseInt(date.split('-')[2]))), title, limitType: 'unlimited', remaining: null, endDate: '' });
   }
   persist(); closeModal('txModal'); renderAll();
 }
 function deleteTx(id) {
+  const t = state.transactions.find(x => x.id === id);
+  const label = t ? `"${t.title}" (${fmtEUR(t.amount)}, ${fmtDate(t.date)})` : 'diesen Eintrag';
+  if (!confirm(`Eintrag ${label} wirklich löschen?`)) return;
   state.transactions = state.transactions.filter(t => t.id !== id);
   persist(); renderAll();
 }
@@ -818,7 +762,7 @@ function toggleRecLimitFields() {
 function saveRec() {
   const amount = parseFloat(document.getElementById('recAmount').value);
   const title = document.getElementById('recTitle').value.trim();
-  const day = Math.max(1, Math.min(28, parseInt(document.getElementById('recDay').value) || 1));
+  const day = document.getElementById('recDay').value || '1';
   const limitType = document.getElementById('recLimitType').value;
   if (!amount || !title) return alert('Bitte Betrag und Zweck eingeben.');
   state.recurring.push({
@@ -829,16 +773,25 @@ function saveRec() {
   });
   persist(); closeModal('recModal'); renderAll();
 }
-function deleteRec(id) { state.recurring = state.recurring.filter(r => r.id !== id); persist(); renderAll(); }
+function deleteRec(id) {
+  const r = state.recurring.find(x => x.id === id);
+  const label = r ? `"${r.title}" (${fmtEUR(r.amount)})` : 'diese Fixkosten';
+  if (!confirm(`Fixkosten/Rate ${label} wirklich löschen?`)) return;
+  state.recurring = state.recurring.filter(r => r.id !== id);
+  persist(); renderAll();
+}
 function bookAllRecurringForCurrentMonth() {
-  const ym = todayISO().slice(0, 7);
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const today = todayISO();
   let count = 0;
   state.recurring.forEach(r => {
     if (r.limitType === 'count' && r.remaining <= 0) return;
-    if (r.limitType === 'date' && r.endDate && todayISO() > r.endDate) return;
+    if (r.limitType === 'date' && r.endDate && today > r.endDate) return;
+    const dueDate = getRecurringDueDateForMonth(now.getFullYear(), now.getMonth(), r.day);
     const exists = state.transactions.some(t => t.date.startsWith(ym) && t.title === r.title && t.amount === r.amount);
     if (!exists) {
-      state.transactions.unshift({ id: 'tr'+Date.now()+count, type: r.type, wallet: r.wallet, amount: r.amount, date: `${ym}-${String(r.day).padStart(2,'0')}`, title: r.title, category: 'Abos/Verträge' });
+      state.transactions.unshift({ id: 'tr'+Date.now()+count, type: r.type, wallet: r.wallet, amount: r.amount, date: dueDate, title: r.title, category: 'Abos/Verträge' });
       if (r.limitType === 'count') r.remaining = Math.max(0, r.remaining - 1);
       count++;
     }
@@ -846,10 +799,7 @@ function bookAllRecurringForCurrentMonth() {
   persist(); renderAll(); alert(`${count} fällige Fixkosten gebucht.`);
 }
 
-function openPlannedModal() {
-  document.getElementById('plDate').value = addDaysISO(todayISO(), 14);
-  openModal('plannedModal');
-}
+function openPlannedModal() { document.getElementById('plDate').value = addDaysISO(todayISO(), 14); openModal('plannedModal'); }
 function savePlanned() {
   const amount = parseFloat(document.getElementById('plAmount').value);
   const title = document.getElementById('plTitle').value.trim();
@@ -861,10 +811,15 @@ function savePlanned() {
 function realizePlanned(id) {
   const p = state.planned.find(x => x.id === id); if (!p) return;
   state.transactions.unshift({ id: 't'+Date.now(), type: p.type, wallet: p.wallet, amount: p.amount, date: p.date, title: p.title, category: 'Sonstiges' });
+  state.planned = state.planned.filter(x => x.id !== id); persist(); renderAll();
+}
+function deletePlanned(id) {
+  const p = state.planned.find(x => x.id === id);
+  const label = p ? `"${p.title}" (${fmtDate(p.date)})` : 'diese Einmalzahlung';
+  if (!confirm(`Geplante Zahlung ${label} wirklich löschen?`)) return;
   state.planned = state.planned.filter(x => x.id !== id);
   persist(); renderAll();
 }
-function deletePlanned(id) { state.planned = state.planned.filter(x => x.id !== id); persist(); renderAll(); }
 
 function openBudgetModal() { openModal('budgetModal'); }
 function saveBudget() {
@@ -907,14 +862,10 @@ function saveSettings() {
 
 function exportCSV() {
   let csv = 'Datum;Typ;Kasse;Betrag;Zweck;Kategorie\n';
-  state.transactions.forEach(t => {
-    csv += `${t.date};${t.type==='income'?'Einnahme':'Ausgabe'};${t.wallet};${String(t.amount).replace('.',',')};"${t.title}";${t.category}\n`;
-  });
+  state.transactions.forEach(t => csv += `${t.date};${t.type==='income'?'Einnahme':'Ausgabe'};${t.wallet};${String(t.amount).replace('.',',')};"${t.title}";${t.category}\n`);
   downloadFile(csv, 'finanzcheck-export.csv', 'text/csv;charset=utf-8;');
 }
-function exportJSON() {
-  downloadFile(JSON.stringify(state, null, 2), 'finanzcheck-backup.json', 'application/json');
-}
+function exportJSON() { downloadFile(JSON.stringify(state, null, 2), 'finanzcheck-backup.json', 'application/json'); }
 function importJSON(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
@@ -922,9 +873,7 @@ function importJSON(e) {
   r.readAsText(f);
 }
 function downloadFile(content, name, mime) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
-  a.download = name; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = name; a.click();
 }
 
 function setTxFilter(f, btn) {
@@ -957,11 +906,66 @@ function calcBalances() {
   return { konto, bar, total: konto + bar };
 }
 
+function buildRecurringScheduleMap(startISO, days) {
+  const map = {};
+  const startDt = new Date(startISO + 'T12:00:00');
+  const endDt = new Date(startISO + 'T12:00:00');
+  endDt.setDate(endDt.getDate() + days);
+
+  const monthCursor = new Date(startDt.getFullYear(), startDt.getMonth(), 1);
+  const monthLimit = new Date(endDt.getFullYear(), endDt.getMonth(), 1);
+
+  while (monthCursor <= monthLimit) {
+    const y = monthCursor.getFullYear();
+    const m = monthCursor.getMonth();
+    state.recurring.forEach(r => {
+      const due = getRecurringDueDateForMonth(y, m, r.day);
+      if (due > startISO && due <= addDaysISO(startISO, days)) {
+        if (!map[due]) map[due] = [];
+        map[due].push(r);
+      }
+    });
+    monthCursor.setMonth(monthCursor.getMonth() + 1);
+  }
+  return map;
+}
+
+function calcForecastSummary(days) {
+  const b = calcBalances();
+  let curK = b.konto, curB = b.bar;
+  const start = todayISO();
+  const scheduleMap = buildRecurringScheduleMap(start, days);
+  const remCounts = {};
+  state.recurring.forEach(r => remCounts[r.id] = r.remaining);
+
+  for (let i = 1; i <= days; i++) {
+    const dt = addDaysISO(start, i);
+    (scheduleMap[dt] || []).forEach(r => {
+      if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
+      if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
+      const delta = r.type === 'income' ? r.amount : -r.amount;
+      if (r.wallet === 'konto') curK += delta; else curB += delta;
+      if (r.limitType === 'count') remCounts[r.id]--;
+    });
+    state.planned.filter(p => p.date === dt).forEach(p => {
+      const delta = p.type === 'income' ? p.amount : -p.amount;
+      if (p.wallet === 'konto') curK += delta; else curB += delta;
+    });
+  }
+  return { konto: curK, bar: curB, total: curK + curB };
+}
+
 function renderAll() {
   const b = calcBalances();
   document.getElementById('balTotal').textContent = fmtEUR(b.total);
   document.getElementById('balKonto').textContent = fmtEUR(b.konto);
   document.getElementById('balBar').textContent = fmtEUR(b.bar);
+
+  const kontoCount = state.transactions.filter(t => t.wallet === 'konto').length;
+  const barCount = state.transactions.filter(t => t.wallet === 'bar').length;
+  document.getElementById('tileTotalCount').textContent = `${state.transactions.length} Buchungen`;
+  document.getElementById('tileKontoSub').textContent = `${kontoCount} Umsätze`;
+  document.getElementById('tileBarSub').textContent = `${barCount} Umsätze`;
 
   const ym = todayISO().slice(0, 7);
   let incK=0, incB=0, expK=0, expB=0;
@@ -970,9 +974,23 @@ function renderAll() {
     else { if (t.wallet==='konto') expK+=t.amount; else expB+=t.amount; }
   });
   document.getElementById('monInc').textContent = fmtEUR(incK + incB);
-  document.getElementById('monIncSub').textContent = `Konto: ${fmtEUR(incK)} · Bar: ${fmtEUR(incB)}`;
+  document.getElementById('monIncSub').textContent = `K: ${fmtEUR(incK)} · B: ${fmtEUR(incB)}`;
   document.getElementById('monExp').textContent = fmtEUR(expK + expB);
-  document.getElementById('monExpSub').textContent = `Konto: ${fmtEUR(expK)} · Bar: ${fmtEUR(expB)}`;
+  document.getElementById('monExpSub').textContent = `K: ${fmtEUR(expK)} · B: ${fmtEUR(expB)}`;
+
+  const recOut = state.recurring.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+  document.getElementById('tileRecSum').textContent = fmtEUR(recOut);
+  document.getElementById('tileRecCount').textContent = `${state.recurring.length} Einträge`;
+
+  const fc30 = calcForecastSummary(30);
+  document.getElementById('tileFcSum').textContent = fmtEUR(fc30.total);
+  document.getElementById('tileFcSub').textContent = `${state.planned.length} Einmalzahlungen`;
+
+  const goalSaved = state.goals.reduce((s, g) => s + g.saved, 0);
+  document.getElementById('tileGoalSum').textContent = fmtEUR(goalSaved);
+  document.getElementById('tileGoalSub').textContent = `${state.goals.length} Ziele angelegt`;
+  document.getElementById('tileBudSum').textContent = `${state.budgets.length}`;
+  document.getElementById('tileBudSub').textContent = 'Limits aktiv';
 
   const q = (document.getElementById('txSearch').value || '').toLowerCase();
   const filtered = state.transactions.filter(t => {
@@ -985,12 +1003,9 @@ function renderAll() {
   }).sort((a,b) => b.date.localeCompare(a.date));
 
   document.getElementById('txCount').textContent = `${filtered.length} Einträge`;
-  document.getElementById('txList').innerHTML = filtered.map(txItemHTML).join('') || '<p class="muted">Keine Buchungen gefunden.</p>';
+  document.getElementById('txList').innerHTML = filtered.map(txItemHTML).join('') || '<p class="muted">Noch keine Buchungen. Tippe oben auf „+ Neu“.</p>';
 
-  renderReview();
-  renderRecurring();
-  renderForecast();
-  renderGoals();
+  renderReview(); renderRecurring(); renderForecast(); renderGoals();
 }
 
 function txItemHTML(t) {
@@ -1022,7 +1037,6 @@ function renderReview() {
   document.getElementById('revIncSub').textContent = `Konto: ${fmtEUR(incK)} · Bar: ${fmtEUR(incB)}`;
   document.getElementById('revExp').textContent = fmtEUR(exp);
   document.getElementById('revExpSub').textContent = `Konto: ${fmtEUR(expK)} · Bar: ${fmtEUR(expB)}`;
-
   const maxV = Math.max(inc, exp, 1);
   const incW = Math.round((inc / maxV) * 260), expW = Math.round((exp / maxV) * 260);
   document.getElementById('reviewChart').innerHTML = `
@@ -1039,21 +1053,16 @@ function renderReview() {
 
 function renderRecurring() {
   document.getElementById('recList').innerHTML = state.recurring.map(r => {
-    let meta = `Am ${r.day}. jeden Monats`;
+    let meta = formatRecSchedule(r.day);
     if (r.limitType === 'count') meta += ` · Noch ${r.remaining} Raten`;
     if (r.limitType === 'date' && r.endDate) meta += ` · Bis ${fmtDate(r.endDate)}`;
     return `<div class="tx-item">
-      <div class="tx-left">
-        <div class="tx-icon">${r.type==='income'?'📈':'🔁'}</div>
-        <div class="tx-info">
-          <div class="tx-title">${r.title}</div>
-          <div class="tx-meta"><span>${meta}</span><span class="badge ${r.wallet==='konto'?'badge-konto':'badge-bar'}">${r.wallet==='konto'?'Konto':'Bar'}</span></div>
-        </div>
+      <div class="tx-left"><div class="tx-icon">${r.type==='income'?'📈':'🔁'}</div>
+        <div class="tx-info"><div class="tx-title">${r.title}</div>
+        <div class="tx-meta"><span>${meta}</span><span class="badge ${r.wallet==='konto'?'badge-konto':'badge-bar'}">${r.wallet==='konto'?'Konto':'Bar'}</span></div></div>
       </div>
-      <div class="tx-right">
-        <div class="tx-amount ${r.type==='income'?'green':'red'}">${r.type==='income'?'+':'-'}${fmtEUR(r.amount)}</div>
-        <button class="tx-del" onclick="deleteRec('${r.id}')">Löschen</button>
-      </div>
+      <div class="tx-right"><div class="tx-amount ${r.type==='income'?'green':'red'}">${r.type==='income'?'+':'-'}${fmtEUR(r.amount)}</div>
+        <button class="tx-del" onclick="deleteRec('${r.id}')">Löschen</button></div>
     </div>`;
   }).join('') || '<p class="muted">Keine Fixkosten gespeichert.</p>';
 }
@@ -1062,23 +1071,19 @@ function renderForecast() {
   const b = calcBalances();
   let curK = b.konto, curB = b.bar;
   const pts = [{ d: 0, date: todayISO(), konto: curK, bar: curB, total: curK + curB }];
-  const start = todayISO();
-  const normalEvents = [], extraEvents = [];
-  const remCounts = {};
+  const start = todayISO(), normalEvents = [], extraEvents = [], remCounts = {};
+  const scheduleMap = buildRecurringScheduleMap(start, ui.forecastDays);
   state.recurring.forEach(r => remCounts[r.id] = r.remaining);
 
   for (let i = 1; i <= ui.forecastDays; i++) {
     const dt = addDaysISO(start, i);
-    const dayNum = parseInt(dt.split('-')[2]);
-    state.recurring.forEach(r => {
-      if (r.day === dayNum) {
-        if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
-        if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
-        const delta = r.type === 'income' ? r.amount : -r.amount;
-        if (r.wallet === 'konto') curK += delta; else curB += delta;
-        if (r.limitType === 'count') remCounts[r.id]--;
-        normalEvents.push({ ...r, date: dt });
-      }
+    (scheduleMap[dt] || []).forEach(r => {
+      if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
+      if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
+      const delta = r.type === 'income' ? r.amount : -r.amount;
+      if (r.wallet === 'konto') curK += delta; else curB += delta;
+      if (r.limitType === 'count') remCounts[r.id]--;
+      normalEvents.push({ ...r, date: dt });
     });
     state.planned.filter(p => p.date === dt).forEach(p => {
       const delta = p.type === 'income' ? p.amount : -p.amount;
@@ -1091,8 +1096,7 @@ function renderForecast() {
   document.getElementById('fcEndTotal').textContent = fmtEUR(curK + curB);
   document.getElementById('fcEndSplit').textContent = `${fmtEUR(curK)} / ${fmtEUR(curB)}`;
 
-  const W = 340, H = 150, pad = 16;
-  const vals = [0];
+  const W = 340, H = 150, pad = 16, vals = [0];
   pts.forEach(p => { if (ui.lines.total) vals.push(p.total); if (ui.lines.konto) vals.push(p.konto); if (ui.lines.bar) vals.push(p.bar); });
   const minV = Math.min(...vals), maxV = Math.max(...vals, minV + 100);
   const x = d => pad + (d / Math.max(ui.forecastDays, 1)) * (W - pad * 2);
@@ -1112,19 +1116,13 @@ function renderForecast() {
     </svg>`;
 
   document.getElementById('fcNormalList').innerHTML = normalEvents.map(e => `
-    <div class="tx-item">
-      <div class="tx-left"><div class="tx-icon">🔁</div><div class="tx-info"><div class="tx-title">${e.title}</div><div class="tx-meta"><span>${fmtDate(e.date)}</span><span class="badge ${e.wallet==='konto'?'badge-konto':'badge-bar'}">${e.wallet==='konto'?'Konto':'Bar'}</span></div></div></div>
-      <div class="tx-right"><div class="tx-amount ${e.type==='income'?'green':'red'}">${e.type==='income'?'+':'-'}${fmtEUR(e.amount)}</div></div>
-    </div>`).join('') || '<p class="muted">Keine Fixkosten im Zeitraum.</p>';
+    <div class="tx-item"><div class="tx-left"><div class="tx-icon">🔁</div><div class="tx-info"><div class="tx-title">${e.title}</div><div class="tx-meta"><span>${fmtDate(e.date)}</span><span class="badge ${e.wallet==='konto'?'badge-konto':'badge-bar'}">${e.wallet==='konto'?'Konto':'Bar'}</span></div></div></div>
+    <div class="tx-right"><div class="tx-amount ${e.type==='income'?'green':'red'}">${e.type==='income'?'+':'-'}${fmtEUR(e.amount)}</div></div></div>`).join('') || '<p class="muted">Keine Fixkosten im Zeitraum.</p>';
 
   document.getElementById('fcExtraList').innerHTML = extraEvents.map(p => `
-    <div class="tx-item">
-      <div class="tx-left"><div class="tx-icon">⚡</div><div class="tx-info"><div class="tx-title">${p.title}</div><div class="tx-meta"><span>${fmtDate(p.date)}</span><span class="badge badge-extra">Außer der Reihe</span></div></div></div>
-      <div class="tx-right">
-        <div class="tx-amount ${p.type==='income'?'green':'red'}">${p.type==='income'?'+':'-'}${fmtEUR(p.amount)}</div>
-        <div style="display:flex;gap:8px;"><button class="tx-del" style="color:var(--green);" onclick="realizePlanned('${p.id}')">Buchen</button><button class="tx-del" onclick="deletePlanned('${p.id}')">✕</button></div>
-      </div>
-    </div>`).join('') || '<p class="muted">Keine Einmalzahlungen geplant.</p>';
+    <div class="tx-item"><div class="tx-left"><div class="tx-icon">⚡</div><div class="tx-info"><div class="tx-title">${p.title}</div><div class="tx-meta"><span>${fmtDate(p.date)}</span><span class="badge badge-extra">Außer der Reihe</span></div></div></div>
+    <div class="tx-right"><div class="tx-amount ${p.type==='income'?'green':'red'}">${p.type==='income'?'+':'-'}${fmtEUR(p.amount)}</div>
+    <div style="display:flex;gap:8px;"><button class="tx-del" style="color:var(--green);" onclick="realizePlanned('${p.id}')">Buchen</button><button class="tx-del" onclick="deletePlanned('${p.id}')">✕</button></div></div></div>`).join('') || '<p class="muted">Keine Einmalzahlungen geplant.</p>';
 }
 
 function renderGoals() {
