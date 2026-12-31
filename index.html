@@ -311,7 +311,7 @@
 
       <div class="tile tile-rec" onclick="switchTabByName('recurring')">
         <div class="tile-top"><div class="tile-ico">🔁</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Fixkosten / Monat</div><div class="tile-value blue" id="tileRecSum">0,00 €</div><div class="tile-sub" id="tileRecCount">0 Einträge</div></div>
+        <div><div class="tile-label">Fixkosten (Saldo/M.)</div><div class="tile-value blue" id="tileRecSum">0,00 €</div><div class="tile-sub" id="tileRecCount">Ein: 0 € · Aus: 0 €</div></div>
       </div>
 
       <div class="tile tile-fc" onclick="switchTabByName('forecast')">
@@ -331,7 +331,7 @@
     </div>
 
     <div class="card" id="txSection">
-      <div class="section-header"><span class="section-title">Letzte Umsätze</span><span class="muted" id="txCount">0 Einträge</span></div>
+      <div class="section-header"><span class="section-title">Alle Umsätze</span><span class="muted" id="txCount">0 Einträge</span></div>
       <input type="text" id="txSearch" class="search-box" placeholder="🔍 Suchen (z. B. REWE, Miete, Bar)..." oninput="renderAll()" />
       <div class="chips" id="txFilterChips">
         <button class="chip active" onclick="setTxFilter('all', this)">Alle</button>
@@ -365,11 +365,38 @@
   <section id="tab-recurring" class="tab-view">
     <div class="card">
       <div class="section-header">
-        <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Monatliche Buchungen inkl. Laufzeit</div></div>
+        <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Aufgeteilt in fixe Einnahmen und fixe Ausgaben</div></div>
         <button class="btn-primary" onclick="openRecModal()">+ Hinzufügen</button>
       </div>
       <button class="btn-secondary" style="width:100%;margin-bottom:12px;" onclick="bookAllRecurringForCurrentMonth()">📅 Alle fälligen Fixkosten für diesen Monat buchen</button>
-      <div class="tx-list" id="recList"></div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="s-label">Fixe Einnahmen / Monat</div>
+          <div class="s-val green" id="recIncSum">0,00 €</div>
+          <div class="s-sub" id="recIncCount">0 Einträge</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-label">Fixe Ausgaben / Monat</div>
+          <div class="s-val red" id="recExpSum">0,00 €</div>
+          <div class="s-sub" id="recExpCount">0 Einträge</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title green">📈 Fixe Einnahmen</span>
+        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('income')">+ Einnahme</button>
+      </div>
+      <div class="tx-list" id="recIncomeList"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title red">📉 Fixe Ausgaben</span>
+        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecModal('expense')">+ Ausgabe</button>
+      </div>
+      <div class="tx-list" id="recExpenseList"></div>
     </div>
   </section>
 
@@ -608,6 +635,7 @@ let state = loadState();
 let ui = { txType: 'expense', txWallet: 'konto', txFilter: 'all', reviewDays: 7, forecastDays: 30, lines: { total: true, konto: true, bar: true } };
 let pinInput = '';
 
+function toNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 function todayISO() {
   const now = new Date();
   const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
@@ -618,14 +646,14 @@ function addDaysISO(base, d) {
   const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), day = String(dt.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
-function fmtEUR(n) { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0); }
+function fmtEUR(n) { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(toNum(n)); }
 function fmtDate(iso) { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
 
 function getRecurringDueDateForMonth(year, monthIndex, dayRule) {
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   let day = lastDay;
   if (dayRule !== 'LAST' && dayRule !== 'LAST_WORKDAY') {
-    day = Math.min(parseInt(dayRule, 10) || 1, lastDay);
+    day = Math.min(Math.max(parseInt(dayRule, 10) || 1, 1), lastDay);
   }
   const dt = new Date(year, monthIndex, day, 12, 0, 0);
   if (dayRule === 'LAST_WORKDAY') {
@@ -645,8 +673,24 @@ function formatRecSchedule(dayRule) {
 function defaultState() {
   return { settings: { startKonto: 0, startBar: 0, pin: '' }, transactions: [], recurring: [], planned: [], budgets: [], goals: [] };
 }
+function normalizeState(raw) {
+  const base = defaultState();
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    settings: {
+      startKonto: toNum(raw.settings?.startKonto),
+      startBar: toNum(raw.settings?.startBar),
+      pin: typeof raw.settings?.pin === 'string' ? raw.settings.pin : ''
+    },
+    transactions: Array.isArray(raw.transactions) ? raw.transactions.map(t => ({ ...t, amount: toNum(t.amount), wallet: t.wallet === 'bar' ? 'bar' : 'konto', type: t.type === 'income' ? 'income' : 'expense' })) : [],
+    recurring: Array.isArray(raw.recurring) ? raw.recurring.map(r => ({ ...r, amount: toNum(r.amount), remaining: r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining), wallet: r.wallet === 'bar' ? 'bar' : 'konto', type: r.type === 'income' ? 'income' : 'expense' })) : [],
+    planned: Array.isArray(raw.planned) ? raw.planned.map(p => ({ ...p, amount: toNum(p.amount), wallet: p.wallet === 'bar' ? 'bar' : 'konto', type: p.type === 'income' ? 'income' : 'expense' })) : [],
+    budgets: Array.isArray(raw.budgets) ? raw.budgets.map(b => ({ ...b, limit: toNum(b.limit) })) : [],
+    goals: Array.isArray(raw.goals) ? raw.goals.map(g => ({ ...g, target: toNum(g.target), saved: toNum(g.saved) })) : []
+  };
+}
 function loadState() {
-  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch(e) {}
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return normalizeState(JSON.parse(raw)); } catch(e) {}
   return defaultState();
 }
 function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -732,14 +776,14 @@ async function scanReceipt(e) {
 }
 
 function saveTx() {
-  const amount = parseFloat(document.getElementById('txAmount').value);
+  const amount = toNum(document.getElementById('txAmount').value);
   const date = document.getElementById('txDate').value || todayISO();
   const title = document.getElementById('txTitle').value.trim() || 'Ohne Titel';
   const category = document.getElementById('txCat').value;
-  if (!amount || amount <= 0) return alert('Bitte einen gültigen Betrag eingeben.');
-  state.transactions.unshift({ id: Date.now().toString(), type: ui.txType, wallet: ui.txWallet, amount, date, title, category });
+  if (amount <= 0) return alert('Bitte einen gültigen Betrag eingeben.');
+  state.transactions.unshift({ id: Date.now().toString() + '_' + Math.random().toString(36).slice(2,6), type: ui.txType, wallet: ui.txWallet, amount, date, title, category });
   if (document.getElementById('txRepeat').checked) {
-    state.recurring.push({ id: 'r'+Date.now(), type: ui.txType, wallet: ui.txWallet, amount, day: String(Math.min(31, parseInt(date.split('-')[2]))), title, limitType: 'unlimited', remaining: null, endDate: '' });
+    state.recurring.push({ id: 'r'+Date.now(), type: ui.txType, wallet: ui.txWallet, amount, day: String(Math.min(31, parseInt(date.split('-')[2], 10) || 1)), title, limitType: 'unlimited', remaining: null, endDate: '' });
   }
   persist(); closeModal('txModal'); renderAll();
 }
@@ -747,11 +791,16 @@ function deleteTx(id) {
   const t = state.transactions.find(x => x.id === id);
   const label = t ? `"${t.title}" (${fmtEUR(t.amount)}, ${fmtDate(t.date)})` : 'diesen Eintrag';
   if (!confirm(`Eintrag ${label} wirklich löschen?`)) return;
-  state.transactions = state.transactions.filter(t => t.id !== id);
+  state.transactions = state.transactions.filter(x => x.id !== id);
   persist(); renderAll();
 }
 
-function openRecModal() { openModal('recModal'); }
+function openRecModal(presetType) {
+  if (presetType === 'income' || presetType === 'expense') {
+    document.getElementById('recType').value = presetType;
+  }
+  openModal('recModal');
+}
 function toggleRecLimitFields() {
   const t = document.getElementById('recLimitType').value;
   document.getElementById('recLimitValWrap').style.display = t === 'unlimited' ? 'none' : 'flex';
@@ -760,15 +809,17 @@ function toggleRecLimitFields() {
   document.getElementById('recLimitValLabel').textContent = t === 'count' ? 'Rest-Raten' : 'Enddatum';
 }
 function saveRec() {
-  const amount = parseFloat(document.getElementById('recAmount').value);
+  const amount = toNum(document.getElementById('recAmount').value);
   const title = document.getElementById('recTitle').value.trim();
   const day = document.getElementById('recDay').value || '1';
   const limitType = document.getElementById('recLimitType').value;
-  if (!amount || !title) return alert('Bitte Betrag und Zweck eingeben.');
+  if (amount <= 0 || !title) return alert('Bitte Betrag und Zweck eingeben.');
   state.recurring.push({
-    id: 'r' + Date.now(), type: document.getElementById('recType').value,
-    wallet: document.getElementById('recWallet').value, amount, day, title, limitType,
-    remaining: limitType === 'count' ? (parseInt(document.getElementById('recRemaining').value) || 1) : null,
+    id: 'r' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+    type: document.getElementById('recType').value,
+    wallet: document.getElementById('recWallet').value,
+    amount, day, title, limitType,
+    remaining: limitType === 'count' ? Math.max(1, parseInt(document.getElementById('recRemaining').value, 10) || 1) : null,
     endDate: limitType === 'date' ? document.getElementById('recEndDate').value : ''
   });
   persist(); closeModal('recModal'); renderAll();
@@ -786,13 +837,13 @@ function bookAllRecurringForCurrentMonth() {
   const today = todayISO();
   let count = 0;
   state.recurring.forEach(r => {
-    if (r.limitType === 'count' && r.remaining <= 0) return;
+    if (r.limitType === 'count' && toNum(r.remaining) <= 0) return;
     if (r.limitType === 'date' && r.endDate && today > r.endDate) return;
     const dueDate = getRecurringDueDateForMonth(now.getFullYear(), now.getMonth(), r.day);
-    const exists = state.transactions.some(t => t.date.startsWith(ym) && t.title === r.title && t.amount === r.amount);
+    const exists = state.transactions.some(t => t.date.startsWith(ym) && t.title === r.title && toNum(t.amount) === toNum(r.amount) && t.type === r.type);
     if (!exists) {
-      state.transactions.unshift({ id: 'tr'+Date.now()+count, type: r.type, wallet: r.wallet, amount: r.amount, date: dueDate, title: r.title, category: 'Abos/Verträge' });
-      if (r.limitType === 'count') r.remaining = Math.max(0, r.remaining - 1);
+      state.transactions.unshift({ id: 'tr'+Date.now()+'_'+count, type: r.type, wallet: r.wallet, amount: toNum(r.amount), date: dueDate, title: r.title, category: r.type === 'income' ? 'Gehalt' : 'Abos/Verträge' });
+      if (r.limitType === 'count') r.remaining = Math.max(0, toNum(r.remaining) - 1);
       count++;
     }
   });
@@ -801,16 +852,16 @@ function bookAllRecurringForCurrentMonth() {
 
 function openPlannedModal() { document.getElementById('plDate').value = addDaysISO(todayISO(), 14); openModal('plannedModal'); }
 function savePlanned() {
-  const amount = parseFloat(document.getElementById('plAmount').value);
+  const amount = toNum(document.getElementById('plAmount').value);
   const title = document.getElementById('plTitle').value.trim();
   const date = document.getElementById('plDate').value;
-  if (!amount || !title || !date) return alert('Bitte alle Felder ausfüllen.');
+  if (amount <= 0 || !title || !date) return alert('Bitte alle Felder ausfüllen.');
   state.planned.push({ id: 'p'+Date.now(), type: document.getElementById('plType').value, wallet: document.getElementById('plWallet').value, amount, date, title });
   persist(); closeModal('plannedModal'); renderAll();
 }
 function realizePlanned(id) {
   const p = state.planned.find(x => x.id === id); if (!p) return;
-  state.transactions.unshift({ id: 't'+Date.now(), type: p.type, wallet: p.wallet, amount: p.amount, date: p.date, title: p.title, category: 'Sonstiges' });
+  state.transactions.unshift({ id: 't'+Date.now(), type: p.type, wallet: p.wallet, amount: toNum(p.amount), date: p.date, title: p.title, category: 'Sonstiges' });
   state.planned = state.planned.filter(x => x.id !== id); persist(); renderAll();
 }
 function deletePlanned(id) {
@@ -824,8 +875,8 @@ function deletePlanned(id) {
 function openBudgetModal() { openModal('budgetModal'); }
 function saveBudget() {
   const cat = document.getElementById('budCat').value;
-  const limit = parseFloat(document.getElementById('budLimit').value);
-  if (!limit || limit <= 0) return;
+  const limit = toNum(document.getElementById('budLimit').value);
+  if (limit <= 0) return;
   const ex = state.budgets.find(b => b.category === cat);
   if (ex) ex.limit = limit; else state.budgets.push({ category: cat, limit });
   persist(); closeModal('budgetModal'); renderAll();
@@ -833,28 +884,28 @@ function saveBudget() {
 function openGoalModal() { openModal('goalModal'); }
 function saveGoal() {
   const title = document.getElementById('goalTitle').value.trim();
-  const target = parseFloat(document.getElementById('goalTarget').value);
-  const saved = parseFloat(document.getElementById('goalSaved').value) || 0;
-  if (!title || !target) return;
+  const target = toNum(document.getElementById('goalTarget').value);
+  const saved = toNum(document.getElementById('goalSaved').value);
+  if (!title || target <= 0) return;
   state.goals.push({ id: 'g'+Date.now(), title, target, saved });
   persist(); closeModal('goalModal'); renderAll();
 }
 function addToGoal(id) {
-  const add = parseFloat(prompt('Wie viel Euro möchtest du einzahlen?', '50'));
-  if (!add || isNaN(add)) return;
-  const g = state.goals.find(x => x.id === id); if (g) g.saved += add;
+  const add = toNum(prompt('Wie viel Euro möchtest du einzahlen?', '50'));
+  if (!add) return;
+  const g = state.goals.find(x => x.id === id); if (g) g.saved = toNum(g.saved) + add;
   persist(); renderAll();
 }
 
 function openSettings() {
-  document.getElementById('setStartKonto').value = state.settings.startKonto;
-  document.getElementById('setStartBar').value = state.settings.startBar;
+  document.getElementById('setStartKonto').value = toNum(state.settings.startKonto);
+  document.getElementById('setStartBar').value = toNum(state.settings.startBar);
   document.getElementById('setPin').value = state.settings.pin || '';
   openModal('settingsModal');
 }
 function saveSettings() {
-  state.settings.startKonto = parseFloat(document.getElementById('setStartKonto').value) || 0;
-  state.settings.startBar = parseFloat(document.getElementById('setStartBar').value) || 0;
+  state.settings.startKonto = toNum(document.getElementById('setStartKonto').value);
+  state.settings.startBar = toNum(document.getElementById('setStartBar').value);
   const pin = document.getElementById('setPin').value.trim();
   state.settings.pin = pin.length === 4 ? pin : '';
   persist(); closeModal('settingsModal'); renderAll();
@@ -862,14 +913,14 @@ function saveSettings() {
 
 function exportCSV() {
   let csv = 'Datum;Typ;Kasse;Betrag;Zweck;Kategorie\n';
-  state.transactions.forEach(t => csv += `${t.date};${t.type==='income'?'Einnahme':'Ausgabe'};${t.wallet};${String(t.amount).replace('.',',')};"${t.title}";${t.category}\n`);
+  state.transactions.forEach(t => csv += `${t.date};${t.type==='income'?'Einnahme':'Ausgabe'};${t.wallet};${String(toNum(t.amount)).replace('.',',')};"${t.title}";${t.category}\n`);
   downloadFile(csv, 'finanzcheck-export.csv', 'text/csv;charset=utf-8;');
 }
 function exportJSON() { downloadFile(JSON.stringify(state, null, 2), 'finanzcheck-backup.json', 'application/json'); }
 function importJSON(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { state = JSON.parse(r.result); persist(); renderAll(); alert('Backup geladen!'); } catch { alert('Ungültige Datei'); } };
+  r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); persist(); renderAll(); alert('Backup geladen!'); } catch { alert('Ungültige Datei'); } };
   r.readAsText(f);
 }
 function downloadFile(content, name, mime) {
@@ -898,9 +949,10 @@ function toggleLine(k) {
 }
 
 function calcBalances() {
-  let konto = state.settings.startKonto, bar = state.settings.startBar;
+  let konto = toNum(state.settings.startKonto), bar = toNum(state.settings.startBar);
   state.transactions.forEach(t => {
-    const val = t.type === 'income' ? t.amount : -t.amount;
+    const amt = toNum(t.amount);
+    const val = t.type === 'income' ? amt : -amt;
     if (t.wallet === 'konto') konto += val; else bar += val;
   });
   return { konto, bar, total: konto + bar };
@@ -909,8 +961,8 @@ function calcBalances() {
 function buildRecurringScheduleMap(startISO, days) {
   const map = {};
   const startDt = new Date(startISO + 'T12:00:00');
-  const endDt = new Date(startISO + 'T12:00:00');
-  endDt.setDate(endDt.getDate() + days);
+  const endISO = addDaysISO(startISO, days);
+  const endDt = new Date(endISO + 'T12:00:00');
 
   const monthCursor = new Date(startDt.getFullYear(), startDt.getMonth(), 1);
   const monthLimit = new Date(endDt.getFullYear(), endDt.getMonth(), 1);
@@ -920,7 +972,7 @@ function buildRecurringScheduleMap(startISO, days) {
     const m = monthCursor.getMonth();
     state.recurring.forEach(r => {
       const due = getRecurringDueDateForMonth(y, m, r.day);
-      if (due > startISO && due <= addDaysISO(startISO, days)) {
+      if (due > startISO && due <= endISO) {
         if (!map[due]) map[due] = [];
         map[due].push(r);
       }
@@ -936,19 +988,21 @@ function calcForecastSummary(days) {
   const start = todayISO();
   const scheduleMap = buildRecurringScheduleMap(start, days);
   const remCounts = {};
-  state.recurring.forEach(r => remCounts[r.id] = r.remaining);
+  state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
 
   for (let i = 1; i <= days; i++) {
     const dt = addDaysISO(start, i);
     (scheduleMap[dt] || []).forEach(r => {
       if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
       if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
-      const delta = r.type === 'income' ? r.amount : -r.amount;
+      const amt = toNum(r.amount);
+      const delta = r.type === 'income' ? amt : -amt;
       if (r.wallet === 'konto') curK += delta; else curB += delta;
       if (r.limitType === 'count') remCounts[r.id]--;
     });
     state.planned.filter(p => p.date === dt).forEach(p => {
-      const delta = p.type === 'income' ? p.amount : -p.amount;
+      const amt = toNum(p.amount);
+      const delta = p.type === 'income' ? amt : -amt;
       if (p.wallet === 'konto') curK += delta; else curB += delta;
     });
   }
@@ -969,24 +1023,29 @@ function renderAll() {
 
   const ym = todayISO().slice(0, 7);
   let incK=0, incB=0, expK=0, expB=0;
-  state.transactions.filter(t => t.date.startsWith(ym)).forEach(t => {
-    if (t.type === 'income') { if (t.wallet==='konto') incK+=t.amount; else incB+=t.amount; }
-    else { if (t.wallet==='konto') expK+=t.amount; else expB+=t.amount; }
+  state.transactions.filter(t => String(t.date || '').startsWith(ym)).forEach(t => {
+    const amt = toNum(t.amount);
+    if (t.type === 'income') { if (t.wallet==='konto') incK+=amt; else incB+=amt; }
+    else { if (t.wallet==='konto') expK+=amt; else expB+=amt; }
   });
   document.getElementById('monInc').textContent = fmtEUR(incK + incB);
   document.getElementById('monIncSub').textContent = `K: ${fmtEUR(incK)} · B: ${fmtEUR(incB)}`;
   document.getElementById('monExp').textContent = fmtEUR(expK + expB);
   document.getElementById('monExpSub').textContent = `K: ${fmtEUR(expK)} · B: ${fmtEUR(expB)}`;
 
-  const recOut = state.recurring.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
-  document.getElementById('tileRecSum').textContent = fmtEUR(recOut);
-  document.getElementById('tileRecCount').textContent = `${state.recurring.length} Einträge`;
+  const recInc = state.recurring.filter(r => r.type === 'income').reduce((s, r) => s + toNum(r.amount), 0);
+  const recExp = state.recurring.filter(r => r.type === 'expense').reduce((s, r) => s + toNum(r.amount), 0);
+  const recSaldo = recInc - recExp;
+  const recSumEl = document.getElementById('tileRecSum');
+  recSumEl.textContent = (recSaldo >= 0 ? '+' : '') + fmtEUR(recSaldo);
+  recSumEl.className = 'tile-value ' + (recSaldo >= 0 ? 'green' : 'red');
+  document.getElementById('tileRecCount').textContent = `Ein: ${fmtEUR(recInc)} · Aus: ${fmtEUR(recExp)}`;
 
   const fc30 = calcForecastSummary(30);
   document.getElementById('tileFcSum').textContent = fmtEUR(fc30.total);
   document.getElementById('tileFcSub').textContent = `${state.planned.length} Einmalzahlungen`;
 
-  const goalSaved = state.goals.reduce((s, g) => s + g.saved, 0);
+  const goalSaved = state.goals.reduce((s, g) => s + toNum(g.saved), 0);
   document.getElementById('tileGoalSum').textContent = fmtEUR(goalSaved);
   document.getElementById('tileGoalSub').textContent = `${state.goals.length} Ziele angelegt`;
   document.getElementById('tileBudSum').textContent = `${state.budgets.length}`;
@@ -998,11 +1057,11 @@ function renderAll() {
     if (ui.txFilter === 'bar' && t.wallet !== 'bar') return false;
     if (ui.txFilter === 'income' && t.type !== 'income') return false;
     if (ui.txFilter === 'expense' && t.type !== 'expense') return false;
-    if (q && !(t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.wallet.includes(q))) return false;
+    if (q && !(String(t.title||'').toLowerCase().includes(q) || String(t.category||'').toLowerCase().includes(q) || String(t.wallet||'').includes(q))) return false;
     return true;
-  }).sort((a,b) => b.date.localeCompare(a.date));
+  }).sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
 
-  document.getElementById('txCount').textContent = `${filtered.length} Einträge`;
+  document.getElementById('txCount').textContent = `${filtered.length} von ${state.transactions.length} Einträgen`;
   document.getElementById('txList').innerHTML = filtered.map(txItemHTML).join('') || '<p class="muted">Noch keine Buchungen. Tippe oben auf „+ Neu“.</p>';
 
   renderReview(); renderRecurring(); renderForecast(); renderGoals();
@@ -1026,11 +1085,12 @@ function txItemHTML(t) {
 
 function renderReview() {
   const cutoff = ui.reviewDays >= 9999 ? '0000-00-00' : addDaysISO(todayISO(), -ui.reviewDays);
-  const list = state.transactions.filter(t => t.date >= cutoff).sort((a,b) => b.date.localeCompare(a.date));
+  const list = state.transactions.filter(t => String(t.date||'') >= cutoff).sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
   let incK=0, incB=0, expK=0, expB=0;
   list.forEach(t => {
-    if (t.type === 'income') { if (t.wallet==='konto') incK+=t.amount; else incB+=t.amount; }
-    else { if (t.wallet==='konto') expK+=t.amount; else expB+=t.amount; }
+    const amt = toNum(t.amount);
+    if (t.type === 'income') { if (t.wallet==='konto') incK+=amt; else incB+=amt; }
+    else { if (t.wallet==='konto') expK+=amt; else expB+=amt; }
   });
   const inc = incK + incB, exp = expK + expB;
   document.getElementById('revInc').textContent = fmtEUR(inc);
@@ -1051,20 +1111,33 @@ function renderReview() {
   document.getElementById('revList').innerHTML = list.map(txItemHTML).join('') || '<p class="muted">Keine Buchungen im Zeitraum.</p>';
 }
 
+function recItemHTML(r) {
+  let meta = formatRecSchedule(r.day);
+  if (r.limitType === 'count') meta += ` · Noch ${toNum(r.remaining)} Raten`;
+  if (r.limitType === 'date' && r.endDate) meta += ` · Bis ${fmtDate(r.endDate)}`;
+  return `<div class="tx-item">
+    <div class="tx-left"><div class="tx-icon">${r.type==='income'?'📈':'🔁'}</div>
+      <div class="tx-info"><div class="tx-title">${r.title}</div>
+      <div class="tx-meta"><span>${meta}</span><span class="badge ${r.wallet==='konto'?'badge-konto':'badge-bar'}">${r.wallet==='konto'?'Konto':'Bar'}</span></div></div>
+    </div>
+    <div class="tx-right"><div class="tx-amount ${r.type==='income'?'green':'red'}">${r.type==='income'?'+':'-'}${fmtEUR(r.amount)}</div>
+      <button class="tx-del" onclick="deleteRec('${r.id}')">Löschen</button></div>
+  </div>`;
+}
+
 function renderRecurring() {
-  document.getElementById('recList').innerHTML = state.recurring.map(r => {
-    let meta = formatRecSchedule(r.day);
-    if (r.limitType === 'count') meta += ` · Noch ${r.remaining} Raten`;
-    if (r.limitType === 'date' && r.endDate) meta += ` · Bis ${fmtDate(r.endDate)}`;
-    return `<div class="tx-item">
-      <div class="tx-left"><div class="tx-icon">${r.type==='income'?'📈':'🔁'}</div>
-        <div class="tx-info"><div class="tx-title">${r.title}</div>
-        <div class="tx-meta"><span>${meta}</span><span class="badge ${r.wallet==='konto'?'badge-konto':'badge-bar'}">${r.wallet==='konto'?'Konto':'Bar'}</span></div></div>
-      </div>
-      <div class="tx-right"><div class="tx-amount ${r.type==='income'?'green':'red'}">${r.type==='income'?'+':'-'}${fmtEUR(r.amount)}</div>
-        <button class="tx-del" onclick="deleteRec('${r.id}')">Löschen</button></div>
-    </div>`;
-  }).join('') || '<p class="muted">Keine Fixkosten gespeichert.</p>';
+  const incomes = state.recurring.filter(r => r.type === 'income');
+  const expenses = state.recurring.filter(r => r.type !== 'income');
+  const incSum = incomes.reduce((s, r) => s + toNum(r.amount), 0);
+  const expSum = expenses.reduce((s, r) => s + toNum(r.amount), 0);
+
+  document.getElementById('recIncSum').textContent = fmtEUR(incSum);
+  document.getElementById('recIncCount').textContent = `${incomes.length} Einträge`;
+  document.getElementById('recExpSum').textContent = fmtEUR(expSum);
+  document.getElementById('recExpCount').textContent = `${expenses.length} Einträge`;
+
+  document.getElementById('recIncomeList').innerHTML = incomes.map(recItemHTML).join('') || '<p class="muted">Keine fixen Einnahmen gespeichert.</p>';
+  document.getElementById('recExpenseList').innerHTML = expenses.map(recItemHTML).join('') || '<p class="muted">Keine fixen Ausgaben gespeichert.</p>';
 }
 
 function renderForecast() {
@@ -1073,20 +1146,22 @@ function renderForecast() {
   const pts = [{ d: 0, date: todayISO(), konto: curK, bar: curB, total: curK + curB }];
   const start = todayISO(), normalEvents = [], extraEvents = [], remCounts = {};
   const scheduleMap = buildRecurringScheduleMap(start, ui.forecastDays);
-  state.recurring.forEach(r => remCounts[r.id] = r.remaining);
+  state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
 
   for (let i = 1; i <= ui.forecastDays; i++) {
     const dt = addDaysISO(start, i);
     (scheduleMap[dt] || []).forEach(r => {
       if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
       if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
-      const delta = r.type === 'income' ? r.amount : -r.amount;
+      const amt = toNum(r.amount);
+      const delta = r.type === 'income' ? amt : -amt;
       if (r.wallet === 'konto') curK += delta; else curB += delta;
       if (r.limitType === 'count') remCounts[r.id]--;
       normalEvents.push({ ...r, date: dt });
     });
     state.planned.filter(p => p.date === dt).forEach(p => {
-      const delta = p.type === 'income' ? p.amount : -p.amount;
+      const amt = toNum(p.amount);
+      const delta = p.type === 'income' ? amt : -amt;
       if (p.wallet === 'konto') curK += delta; else curB += delta;
       extraEvents.push(p);
     });
@@ -1128,20 +1203,23 @@ function renderForecast() {
 function renderGoals() {
   const ym = todayISO().slice(0, 7);
   document.getElementById('budgetList').innerHTML = state.budgets.map(b => {
-    const spent = state.transactions.filter(t => t.date.startsWith(ym) && t.type === 'expense' && t.category === b.category).reduce((s,t) => s + t.amount, 0);
-    const pct = Math.min(100, Math.round((spent / b.limit) * 100));
+    const spent = state.transactions.filter(t => String(t.date||'').startsWith(ym) && t.type === 'expense' && t.category === b.category).reduce((s,t) => s + toNum(t.amount), 0);
+    const lim = Math.max(toNum(b.limit), 1);
+    const pct = Math.min(100, Math.round((spent / lim) * 100));
     const col = pct > 90 ? 'var(--red)' : pct > 70 ? 'var(--amber)' : 'var(--green)';
     return `<div class="tx-item" style="flex-direction:column;align-items:stretch;">
-      <div style="display:flex;justify-content:space-between;font-size:13px;"><strong>${CAT_ICONS[b.category]||'📦'} ${b.category}</strong><span>${fmtEUR(spent)} / ${fmtEUR(b.limit)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;"><strong>${CAT_ICONS[b.category]||'📦'} ${b.category}</strong><span>${fmtEUR(spent)} / ${fmtEUR(lim)}</span></div>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${col};"></div></div>
     </div>`;
   }).join('') || '<p class="muted">Noch keine Budgets festgelegt.</p>';
 
   document.getElementById('goalList').innerHTML = state.goals.map(g => {
-    const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+    const target = Math.max(toNum(g.target), 1);
+    const saved = toNum(g.saved);
+    const pct = Math.min(100, Math.round((saved / target) * 100));
     return `<div class="tx-item" style="flex-direction:column;align-items:stretch;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div><strong>🎯 ${g.title}</strong><div class="muted">${fmtEUR(g.saved)} von ${fmtEUR(g.target)} (${pct}%)</div></div>
+        <div><strong>🎯 ${g.title}</strong><div class="muted">${fmtEUR(saved)} von ${fmtEUR(target)} (${pct}%)</div></div>
         <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="addToGoal('${g.id}')">+ Einzahlen</button>
       </div>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:var(--blue);"></div></div>
