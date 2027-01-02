@@ -291,28 +291,28 @@
         <div class="tile-sub" id="tileTotalSub">Bankkonto + Bargeld live berechnet</div>
       </div>
 
-      <div class="tile tile-konto" onclick="jumpFilter('konto')">
+      <div class="tile tile-konto" onclick="openRecurringSetup('konto')">
         <div class="tile-top"><div class="tile-ico">🏦</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Bankkonto</div><div class="tile-value indigo" id="balKonto">0,00 €</div><div class="tile-sub" id="tileKontoSub">0 Umsätze</div></div>
       </div>
 
-      <div class="tile tile-bar" onclick="jumpFilter('bar')">
+      <div class="tile tile-bar" onclick="openRecurringSetup('bar')">
         <div class="tile-top"><div class="tile-ico">💵</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Bargeld</div><div class="tile-value green" id="balBar">0,00 €</div><div class="tile-sub" id="tileBarSub">0 Umsätze</div></div>
       </div>
 
-      <div class="tile tile-inc" onclick="switchTabByName('recurring')">
+      <div class="tile tile-inc" onclick="openRecurringSetupType('income')">
         <div class="tile-top"><div class="tile-ico">📈</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Einnahme fix</div><div class="tile-value green" id="tileFixInc">0,00 €</div><div class="tile-sub" id="tileFixIncSub">0 Einträge / Monat</div></div>
       </div>
 
-      <div class="tile tile-exp" onclick="switchTabByName('recurring')">
+      <div class="tile tile-exp" onclick="openRecurringSetupType('expense')">
         <div class="tile-top"><div class="tile-ico">📉</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Ausgabe fix</div><div class="tile-value red" id="tileFixExp">0,00 €</div><div class="tile-sub" id="tileFixExpSub">0 Einträge / Monat</div></div>
       </div>
 
       <div class="tile tile-rec" onclick="jumpFilter('income')">
-        <div class="tile-top"><div class="tile-ico">➕</div><span class="tile-arrow">›</span></div>
+        <div class="tile-top"><div class="tile-ico">📊</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Einnahmen (Monat)</div><div class="tile-value green" id="monInc">0,00 €</div><div class="tile-sub" id="monIncSub">K: 0 € · B: 0 €</div></div>
       </div>
 
@@ -327,7 +327,7 @@
       </div>
 
       <div class="tile tile-bud" onclick="switchTabByName('goals')">
-        <div class="tile-top"><div class="tile-ico">📊</div><span class="tile-arrow">›</span></div>
+        <div class="tile-top"><div class="tile-ico">🧾</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Monats-Budgets</div><div class="tile-value indigo" id="tileBudSum">0</div><div class="tile-sub" id="tileBudSub">Limits aktiv</div></div>
       </div>
     </div>
@@ -567,7 +567,6 @@
           <option value="29">29. des Monats</option>
           <option value="30">30. des Monats</option>
           <option value="31">31. des Monats</option>
-          <option value="LAST">Letzter Tag des Monats</option>
           <option value="LAST_WORKDAY">Letzter Werktag (Mo–Fr)</option>
         </select>
       </div>
@@ -697,7 +696,7 @@ function fmtDate(iso) { if (!iso) return ''; const [y,m,d] = iso.split('-'); ret
 function getRecurringDueDateForMonth(year, monthIndex, dayRule) {
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   let day = lastDay;
-  if (dayRule !== 'LAST' && dayRule !== 'LAST_WORKDAY') {
+  if (dayRule !== 'LAST_WORKDAY') {
     day = Math.min(Math.max(parseInt(dayRule, 10) || 1, 1), lastDay);
   }
   const dt = new Date(year, monthIndex, day, 12, 0, 0);
@@ -710,7 +709,6 @@ function getRecurringDueDateForMonth(year, monthIndex, dayRule) {
   return `${y}-${m}-${d}`;
 }
 function formatRecSchedule(dayRule) {
-  if (dayRule === 'LAST') return 'Letzter Tag des Monats';
   if (dayRule === 'LAST_WORKDAY') return 'Letzter Werktag (Mo–Fr)';
   return `Am ${dayRule}. jeden Monats`;
 }
@@ -728,7 +726,10 @@ function normalizeState(raw) {
       pin: typeof raw.settings?.pin === 'string' ? raw.settings.pin : ''
     },
     transactions: Array.isArray(raw.transactions) ? raw.transactions.map(t => ({ ...t, amount: toNum(t.amount), wallet: normalizeWallet(t.wallet), type: t.type === 'income' ? 'income' : 'expense' })) : [],
-    recurring: Array.isArray(raw.recurring) ? raw.recurring.map(r => ({ ...r, amount: toNum(r.amount), remaining: r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining), wallet: normalizeWallet(r.wallet), type: r.type === 'income' ? 'income' : 'expense' })) : [],
+    recurring: Array.isArray(raw.recurring) ? raw.recurring.map(r => {
+      const day = r.day === 'LAST' ? 'LAST_WORKDAY' : (r.day || '1');
+      return { ...r, day, amount: toNum(r.amount), remaining: r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining), wallet: normalizeWallet(r.wallet), type: r.type === 'income' ? 'income' : 'expense' };
+    }) : [],
     planned: Array.isArray(raw.planned) ? raw.planned.map(p => ({ ...p, amount: toNum(p.amount), wallet: normalizeWallet(p.wallet), type: p.type === 'income' ? 'income' : 'expense' })) : [],
     budgets: Array.isArray(raw.budgets) ? raw.budgets.map(b => ({ ...b, limit: toNum(b.limit) })) : [],
     goals: Array.isArray(raw.goals) ? raw.goals.map(g => ({ ...g, target: toNum(g.target), saved: toNum(g.saved) })) : []
@@ -766,6 +767,14 @@ function switchTab(name, btn) {
 function switchTabByName(name) {
   const btn = document.querySelector(`.nav-btn[data-tab="${name}"]`);
   if (btn) switchTab(name, btn);
+}
+function openRecurringSetup(presetWallet) {
+  switchTabByName('recurring');
+  openRecModal(undefined, presetWallet);
+}
+function openRecurringSetupType(presetType) {
+  switchTabByName('recurring');
+  openRecModal(presetType);
 }
 function jumpFilter(f) {
   const chip = Array.from(document.querySelectorAll('#txFilterChips .chip')).find(c => c.getAttribute('onclick').includes(`'${f}'`));
