@@ -185,7 +185,7 @@
       background: rgba(11, 15, 25, 0.94);
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr);
+      display: grid; grid-template-columns: repeat(4, 1fr);
       padding: 8px 6px calc(8px + var(--safe-bottom));
     }
     .nav-btn {
@@ -221,7 +221,6 @@
     }
     .seg-btn.active-exp { background: var(--red-bg); color: var(--red); }
     .seg-btn.active-inc { background: var(--green-bg); color: var(--green); }
-    .seg-btn.active-blue { background: var(--blue-bg); color: var(--blue); }
 
     .scan-box {
       border: 1px dashed var(--blue); background: rgba(56,189,248,0.06);
@@ -331,9 +330,28 @@
         <div class="tile-sub" id="budgetAfterFixedSub">Guthaben abzüglich offener Fixkosten im Zyklus</div>
       </div>
 
-      <div class="tile tile-fc" onclick="switchTabByName('forecast')">
-        <div class="tile-top"><div class="tile-ico">🔮</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Prognose (+30 T.)</div><div class="tile-value amber" id="tileFcSum">0,00 €</div><div class="tile-sub" id="tileFcSub">0 Einmalzahlungen</div></div>
+      <div class="tile tile-fc" onclick="switchTabByName('recurring')">
+        <div class="tile-top">
+          <div class="tile-ico">📅</div>
+          <span class="badge badge-extra" id="nextMonthBadge">Folgender Monat</span>
+        </div>
+        <div>
+          <div class="tile-label">Budget nach Fixkosten (nächster Monat)</div>
+          <div class="tile-value amber" id="budgetNextMonth">0,00 €</div>
+          <div class="tile-sub" id="budgetNextMonthSub">0 Posten</div>
+        </div>
+      </div>
+
+      <div class="tile tile-goal" onclick="switchTabByName('recurring')">
+        <div class="tile-top">
+          <div class="tile-ico">🗓️</div>
+          <span class="badge badge-konto" id="afterNextMonthBadge">Monat danach</span>
+        </div>
+        <div>
+          <div class="tile-label">Budget nach Fixkosten (übernächster Monat)</div>
+          <div class="tile-value blue" id="budgetAfterNextMonth">0,00 €</div>
+          <div class="tile-sub" id="budgetAfterNextMonthSub">0 Posten</div>
+        </div>
       </div>
 
       <div class="tile tile-goal" onclick="switchTabByName('goals')">
@@ -341,7 +359,7 @@
         <div><div class="tile-label">Sparziele</div><div class="tile-value blue" id="tileGoalSum">0,00 €</div><div class="tile-sub" id="tileGoalSub">0 Ziele angelegt</div></div>
       </div>
 
-      <div class="tile tile-bud" style="grid-column: span 2;" onclick="switchTabByName('goals')">
+      <div class="tile tile-bud" onclick="switchTabByName('goals')">
         <div class="tile-top"><div class="tile-ico">🧾</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Monats-Budgets</div><div class="tile-value indigo" id="tileBudSum">0</div><div class="tile-sub" id="tileBudSub">Limits aktiv</div></div>
       </div>
@@ -446,34 +464,6 @@
     </div>
   </section>
 
-  <section id="tab-forecast" class="tab-view">
-    <div class="card">
-      <div class="section-header">
-        <div><div class="section-title">Zukunfts-Vorschau</div><div class="muted">Verlauf & geplante Einmalzahlungen</div></div>
-        <button class="btn-secondary" onclick="openRecOneTimeModal()">+ Einmalig</button>
-      </div>
-      <div class="chips" id="fcChips">
-        <button class="chip" onclick="setForecastDays(14, this)">14 Tage</button>
-        <button class="chip active" onclick="setForecastDays(30, this)">30 Tage</button>
-        <button class="chip" onclick="setForecastDays(90, this)">90 Tage</button>
-        <button class="chip" onclick="setForecastDays(180, this)">6 Monate</button>
-        <button class="chip" onclick="setForecastDays(365, this)">12 Monate</button>
-      </div>
-      <div class="stats-row" style="margin-top:12px;">
-        <div class="stat-card"><div class="s-label">Prognose Gesamt</div><div class="s-val" id="fcEndTotal">0,00 €</div></div>
-        <div class="stat-card"><div class="s-label">Konto / Bar am Ende</div><div class="s-val" style="font-size:13px;" id="fcEndSplit">0,00 € / 0,00 €</div></div>
-      </div>
-      <div class="chips" style="margin-top:10px;">
-        <button class="chip active" id="toggleTotal" onclick="toggleLine('total')">Gesamt</button>
-        <button class="chip active" id="toggleKonto" onclick="toggleLine('konto')">Bankkonto</button>
-        <button class="chip active" id="toggleBar" onclick="toggleLine('bar')">Bargeld</button>
-      </div>
-      <div class="chart-wrap" style="margin-top:10px;" id="forecastChart"></div>
-    </div>
-    <div class="card"><div class="section-header"><span class="section-title">Normale Fixkosten & Raten (Zeitraum)</span></div><div class="tx-list" id="fcNormalList"></div></div>
-    <div class="card"><div class="section-header"><span class="section-title">Außer der Reihe (Geplante Einmalzahlungen)</span></div><div class="tx-list" id="fcExtraList"></div></div>
-  </section>
-
   <section id="tab-goals" class="tab-view">
     <div class="card">
       <div class="section-header">
@@ -496,7 +486,6 @@
   <button class="nav-btn active" data-tab="home" onclick="switchTab('home', this)"><span class="ico">▦</span><span>Kacheln</span></button>
   <button class="nav-btn" data-tab="review" onclick="switchTab('review', this)"><span class="ico">📊</span><span>Rückblick</span></button>
   <button class="nav-btn" data-tab="recurring" onclick="switchTab('recurring', this)"><span class="ico">🔁</span><span>Fixkosten</span></button>
-  <button class="nav-btn" data-tab="forecast" onclick="switchTab('forecast', this)"><span class="ico">🔮</span><span>Vorschau</span></button>
   <button class="nav-btn" data-tab="goals" onclick="switchTab('goals', this)"><span class="ico">🎯</span><span>Ziele</span></button>
 </nav>
 
@@ -517,7 +506,7 @@
     <div class="stat-card" style="margin-bottom:12px;">
       <div class="s-label">Ausgleichsbuchung (Differenz)</div>
       <div class="s-val" id="balDiffPreview">0,00 €</div>
-      <div class="s-sub" id="balDiffHint">Wird als „Kontostand-Korrektur“ mit heutigem Datum gebucht, damit Historie & Prognose stimmen.</div>
+      <div class="s-sub" id="balDiffHint">Wird als „Kontostand-Korrektur“ mit heutigem Datum gebucht, damit Historie & Zyklen stimmen.</div>
     </div>
     <button class="btn-primary" style="width:100%;padding:12px;" onclick="applyManualBalance()">Kontostand übernehmen</button>
   </div>
@@ -756,7 +745,7 @@ const SEED_RECURRING = [
 ];
 
 let state = loadState();
-let ui = { txType: 'expense', txWallet: 'konto', txFilter: 'all', reviewDays: 7, forecastDays: 30, lines: { total: true, konto: true, bar: true } };
+let ui = { txType: 'expense', txWallet: 'konto', txFilter: 'all', reviewDays: 7 };
 let pinInput = '';
 
 function toNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
@@ -768,8 +757,7 @@ function todayISO() {
 }
 function addDaysISO(base, d) {
   const dt = new Date(base + 'T12:00:00'); dt.setDate(dt.getDate() + d);
-  const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), day = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return dateToISO(dt);
 }
 function dateToISO(dt) {
   const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), d = String(dt.getDate()).padStart(2, '0');
@@ -787,20 +775,31 @@ function getLastWorkdayOfMonth(year, monthIndex) {
   return dt;
 }
 
-function getBudgetCycleRange(refISO = todayISO()) {
+function getCycleRanges(refISO = todayISO()) {
   const [y, m, d] = refISO.split('-').map(Number);
   const ref = new Date(y, m - 1, d, 12, 0, 0);
-  const curMonthLastWorkday = getLastWorkdayOfMonth(y, m - 1);
+  const curMonthLast = getLastWorkdayOfMonth(y, m - 1);
 
-  let startDt, endDt;
-  if (ref <= curMonthLastWorkday) {
-    startDt = getLastWorkdayOfMonth(y, m - 2);
-    endDt = curMonthLastWorkday;
+  let c0Start, c0End;
+  if (ref <= curMonthLast) {
+    c0Start = getLastWorkdayOfMonth(y, m - 2);
+    c0End = curMonthLast;
   } else {
-    startDt = curMonthLastWorkday;
-    endDt = getLastWorkdayOfMonth(y, m);
+    c0Start = curMonthLast;
+    c0End = getLastWorkdayOfMonth(y, m);
   }
-  return { startISO: dateToISO(startDt), endISO: dateToISO(endDt) };
+
+  const c1Start = c0End;
+  const c1End = getLastWorkdayOfMonth(c1Start.getFullYear(), c1Start.getMonth() + 1);
+
+  const c2Start = c1End;
+  const c2End = getLastWorkdayOfMonth(c2Start.getFullYear(), c2Start.getMonth() + 1);
+
+  return [
+    { startISO: dateToISO(c0Start), endISO: dateToISO(c0End) },
+    { startISO: dateToISO(c1Start), endISO: dateToISO(c1End) },
+    { startISO: dateToISO(c2Start), endISO: dateToISO(c2End) }
+  ];
 }
 
 function getRecurringDueDateForMonth(year, monthIndex, dayRule) {
@@ -1184,16 +1183,6 @@ function setReviewRange(d, btn) {
   document.querySelectorAll('#reviewChips .chip').forEach(c => c.classList.remove('active'));
   btn.classList.add('active'); renderAll();
 }
-function setForecastDays(d, btn) {
-  ui.forecastDays = d;
-  document.querySelectorAll('#fcChips .chip').forEach(c => c.classList.remove('active'));
-  btn.classList.add('active'); renderAll();
-}
-function toggleLine(k) {
-  ui.lines[k] = !ui.lines[k];
-  document.getElementById('toggle' + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle('active', ui.lines[k]);
-  renderForecast();
-}
 
 function calcBalances() {
   let konto = toNum(state.settings.startKonto), bar = toNum(state.settings.startBar), otto = 0, paypal = 0;
@@ -1209,105 +1198,66 @@ function calcBalances() {
   return { konto, bar, otto, paypal, total: konto + bar };
 }
 
-function calcCycleBudgetAfterFixed() {
-  const b = calcBalances();
-  const today = todayISO();
-  const { startISO, endISO } = getBudgetCycleRange(today);
+function calcCycleDelta(startISO, endISO, afterTodayOnly, remCounts) {
   const startDt = new Date(startISO + 'T12:00:00');
   const endDt = new Date(endISO + 'T12:00:00');
+  const today = todayISO();
 
-  let openFixedDelta = 0;
-  let openFixedCount = 0;
+  let delta = 0;
+  let count = 0;
 
   const monthCursor = new Date(startDt.getFullYear(), startDt.getMonth(), 1);
   const monthLimit = new Date(endDt.getFullYear(), endDt.getMonth(), 1);
-  const remCounts = {};
-  state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
 
   while (monthCursor <= monthLimit) {
     const y = monthCursor.getFullYear();
     const m = monthCursor.getMonth();
     state.recurring.forEach(r => {
       const due = getRecurringDueDateForMonth(y, m, r.day);
-      if (due <= today || due > endISO) return;
+      if (due <= startISO || due > endISO) return;
+      if (afterTodayOnly && due <= today) return;
       if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
       if (r.limitType === 'date' && r.endDate && due > r.endDate) return;
       const amt = toNum(r.amount);
-      openFixedDelta += r.type === 'income' ? amt : -amt;
-      openFixedCount++;
+      delta += r.type === 'income' ? amt : -amt;
+      count++;
       if (r.limitType === 'count') remCounts[r.id]--;
     });
     monthCursor.setMonth(monthCursor.getMonth() + 1);
   }
 
   state.planned.forEach(p => {
-    if (p.date > today && p.date <= endISO) {
+    if (p.date > startISO && p.date <= endISO) {
+      if (afterTodayOnly && p.date <= today) return;
       const amt = toNum(p.amount);
-      openFixedDelta += p.type === 'income' ? amt : -amt;
-      openFixedCount++;
+      delta += p.type === 'income' ? amt : -amt;
+      count++;
     }
   });
 
-  return {
-    budget: b.total + openFixedDelta,
-    openFixedDelta,
-    openFixedCount,
-    startISO,
-    endISO
-  };
+  return { delta, count };
 }
 
-function buildRecurringScheduleMap(startISO, days) {
-  const map = {};
-  const startDt = new Date(startISO + 'T12:00:00');
-  const endISO = addDaysISO(startISO, days);
-  const endDt = new Date(endISO + 'T12:00:00');
-
-  const monthCursor = new Date(startDt.getFullYear(), startDt.getMonth(), 1);
-  const monthLimit = new Date(endDt.getFullYear(), endDt.getMonth(), 1);
-
-  while (monthCursor <= monthLimit) {
-    const y = monthCursor.getFullYear();
-    const m = monthCursor.getMonth();
-    state.recurring.forEach(r => {
-      const due = getRecurringDueDateForMonth(y, m, r.day);
-      if (due > startISO && due <= endISO) {
-        if (!map[due]) map[due] = [];
-        map[due].push(r);
-      }
-    });
-    monthCursor.setMonth(monthCursor.getMonth() + 1);
-  }
-  return map;
-}
-
-function calcForecastSummary(days) {
+function calcCycleBudgets() {
   const b = calcBalances();
-  let curK = b.konto, curB = b.bar, curOther = 0;
-  const start = todayISO();
-  const scheduleMap = buildRecurringScheduleMap(start, days);
+  const [c0, c1, c2] = getCycleRanges(todayISO());
   const remCounts = {};
   state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
 
-  for (let i = 1; i <= days; i++) {
-    const dt = addDaysISO(start, i);
-    (scheduleMap[dt] || []).forEach(r => {
-      if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
-      if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
-      const amt = toNum(r.amount);
-      const delta = r.type === 'income' ? amt : -amt;
-      const w = normalizeWallet(r.wallet);
-      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
-      if (r.limitType === 'count') remCounts[r.id]--;
-    });
-    state.planned.filter(p => p.date === dt).forEach(p => {
-      const amt = toNum(p.amount);
-      const delta = p.type === 'income' ? amt : -amt;
-      const w = normalizeWallet(p.wallet);
-      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
-    });
-  }
-  return { konto: curK, bar: curB, total: curK + curB + curOther };
+  const d0 = calcCycleDelta(c0.startISO, c0.endISO, true, remCounts);
+  const budget0 = b.total + d0.delta;
+
+  const d1 = calcCycleDelta(c1.startISO, c1.endISO, false, remCounts);
+  const budget1 = budget0 + d1.delta;
+
+  const d2 = calcCycleDelta(c2.startISO, c2.endISO, false, remCounts);
+  const budget2 = budget1 + d2.delta;
+
+  return {
+    current: { ...c0, budget: budget0, delta: d0.delta, count: d0.count },
+    next: { ...c1, budget: budget1, delta: d1.delta, count: d1.count },
+    afterNext: { ...c2, budget: budget2, delta: d2.delta, count: d2.count }
+  };
 }
 
 function renderAll() {
@@ -1322,16 +1272,24 @@ function renderAll() {
   document.getElementById('tileKontoSub').textContent = `${kontoCount} Umsätze`;
   document.getElementById('tileBarSub').textContent = `${barCount} Umsätze`;
 
-  const cyc = calcCycleBudgetAfterFixed();
+  const cyc = calcCycleBudgets();
   const budEl = document.getElementById('budgetAfterFixed');
-  budEl.textContent = fmtEUR(cyc.budget);
-  budEl.className = 'tile-value ' + (cyc.budget >= 0 ? 'green' : 'red');
-  document.getElementById('budgetCycleBadge').textContent = `${fmtDate(cyc.startISO)} – ${fmtDate(cyc.endISO)}`;
-  document.getElementById('budgetAfterFixedSub').textContent = `${cyc.openFixedCount} offene Fixkosten/Einmalzahlungen (${fmtEUR(cyc.openFixedDelta)})`;
+  budEl.textContent = fmtEUR(cyc.current.budget);
+  budEl.className = 'tile-value ' + (cyc.current.budget >= 0 ? 'green' : 'red');
+  document.getElementById('budgetCycleBadge').textContent = `${fmtDate(cyc.current.startISO)} – ${fmtDate(cyc.current.endISO)}`;
+  document.getElementById('budgetAfterFixedSub').textContent = `${cyc.current.count} offene Posten (${fmtEUR(cyc.current.delta)})`;
 
-  const fc30 = calcForecastSummary(30);
-  document.getElementById('tileFcSum').textContent = fmtEUR(fc30.total);
-  document.getElementById('tileFcSub').textContent = `${state.planned.length} Einmalzahlungen`;
+  const nextEl = document.getElementById('budgetNextMonth');
+  nextEl.textContent = fmtEUR(cyc.next.budget);
+  nextEl.className = 'tile-value ' + (cyc.next.budget >= 0 ? 'amber' : 'red');
+  document.getElementById('nextMonthBadge').textContent = `${fmtDate(cyc.next.startISO)} – ${fmtDate(cyc.next.endISO)}`;
+  document.getElementById('budgetNextMonthSub').textContent = `${cyc.next.count} Posten (${fmtEUR(cyc.next.delta)})`;
+
+  const afterNextEl = document.getElementById('budgetAfterNextMonth');
+  afterNextEl.textContent = fmtEUR(cyc.afterNext.budget);
+  afterNextEl.className = 'tile-value ' + (cyc.afterNext.budget >= 0 ? 'blue' : 'red');
+  document.getElementById('afterNextMonthBadge').textContent = `${fmtDate(cyc.afterNext.startISO)} – ${fmtDate(cyc.afterNext.endISO)}`;
+  document.getElementById('budgetAfterNextMonthSub').textContent = `${cyc.afterNext.count} Posten (${fmtEUR(cyc.afterNext.delta)})`;
 
   const goalSaved = state.goals.reduce((s, g) => s + toNum(g.saved), 0);
   document.getElementById('tileGoalSum').textContent = fmtEUR(goalSaved);
@@ -1355,7 +1313,7 @@ function renderAll() {
   document.getElementById('txCount').textContent = `${filtered.length} von ${state.transactions.length} Einträgen`;
   document.getElementById('txList').innerHTML = filtered.map(txItemHTML).join('') || '<p class="muted">Noch keine Buchungen. Tippe oben auf „+ Neu“.</p>';
 
-  renderReview(); renderRecurring(); renderForecast(); renderGoals();
+  renderReview(); renderRecurring(); renderGoals();
 }
 
 function walletBadgeHTML(w) {
@@ -1454,68 +1412,6 @@ function renderRecurring() {
   document.getElementById('recExpenseList').innerHTML = expensesMain.map(recItemHTML).join('') || '<p class="muted">Keine fixen Ausgaben (Konto/Bar) gespeichert.</p>';
   document.getElementById('recOttoList').innerHTML = ottoList.map(recItemHTML).join('') || '<p class="muted">Keine OTTO-Einträge gespeichert.</p>';
   document.getElementById('recPaypalList').innerHTML = paypalList.map(recItemHTML).join('') || '<p class="muted">Keine PayPal-Einträge gespeichert.</p>';
-}
-
-function renderForecast() {
-  const b = calcBalances();
-  let curK = b.konto, curB = b.bar, curOther = 0;
-  const pts = [{ d: 0, date: todayISO(), konto: curK, bar: curB, total: curK + curB }];
-  const start = todayISO(), normalEvents = [], extraEvents = [], remCounts = {};
-  const scheduleMap = buildRecurringScheduleMap(start, ui.forecastDays);
-  state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
-
-  for (let i = 1; i <= ui.forecastDays; i++) {
-    const dt = addDaysISO(start, i);
-    (scheduleMap[dt] || []).forEach(r => {
-      if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
-      if (r.limitType === 'date' && r.endDate && dt > r.endDate) return;
-      const amt = toNum(r.amount);
-      const delta = r.type === 'income' ? amt : -amt;
-      const w = normalizeWallet(r.wallet);
-      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
-      if (r.limitType === 'count') remCounts[r.id]--;
-      normalEvents.push({ ...r, date: dt });
-    });
-    state.planned.filter(p => p.date === dt).forEach(p => {
-      const amt = toNum(p.amount);
-      const delta = p.type === 'income' ? amt : -amt;
-      const w = normalizeWallet(p.wallet);
-      if (w === 'konto') curK += delta; else if (w === 'bar') curB += delta; else curOther += delta;
-      extraEvents.push(p);
-    });
-    pts.push({ d: i, date: dt, konto: curK, bar: curB, total: curK + curB + curOther });
-  }
-
-  document.getElementById('fcEndTotal').textContent = fmtEUR(curK + curB + curOther);
-  document.getElementById('fcEndSplit').textContent = `${fmtEUR(curK)} / ${fmtEUR(curB)}`;
-
-  const W = 340, H = 150, pad = 16, vals = [0];
-  pts.forEach(p => { if (ui.lines.total) vals.push(p.total); if (ui.lines.konto) vals.push(p.konto); if (ui.lines.bar) vals.push(p.bar); });
-  const minV = Math.min(...vals), maxV = Math.max(...vals, minV + 100);
-  const x = d => pad + (d / Math.max(ui.forecastDays, 1)) * (W - pad * 2);
-  const y = v => H - pad - ((v - minV) / (maxV - minV)) * (H - pad * 2);
-  const poly = key => pts.map(p => `${x(p.d).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' ');
-  const y0 = y(0);
-
-  document.getElementById('forecastChart').innerHTML = `
-    <svg class="chart" viewBox="0 0 ${W} ${H}">
-      <line x1="${pad}" y1="${y0}" x2="${W-pad}" y2="${y0}" stroke="#334155" stroke-dasharray="4 4"/>
-      ${ui.lines.total ? `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${poly('total')}"/>` : ''}
-      ${ui.lines.konto ? `<polyline fill="none" stroke="#818cf8" stroke-width="2" points="${poly('konto')}"/>` : ''}
-      ${ui.lines.bar ? `<polyline fill="none" stroke="#10b981" stroke-width="2" points="${poly('bar')}"/>` : ''}
-      <text x="${pad}" y="12" fill="#8b9bb4" font-size="10">Max: ${fmtEUR(maxV)}</text>
-      <text x="${pad}" y="${H-3}" fill="#8b9bb4" font-size="10">Heute</text>
-      <text x="${W-pad-58}" y="${H-3}" fill="#8b9bb4" font-size="10">+${ui.forecastDays} Tage</text>
-    </svg>`;
-
-  document.getElementById('fcNormalList').innerHTML = normalEvents.map(e => `
-    <div class="tx-item"><div class="tx-left"><div class="tx-icon">🔁</div><div class="tx-info"><div class="tx-title">${e.title}</div><div class="tx-meta"><span>${fmtDate(e.date)}</span>${walletBadgeHTML(e.wallet)}</div></div></div>
-    <div class="tx-right"><div class="tx-amount ${e.type==='income'?'green':'red'}">${e.type==='income'?'+':'-'}${fmtEUR(e.amount)}</div></div></div>`).join('') || '<p class="muted">Keine Fixkosten im Zeitraum.</p>';
-
-  document.getElementById('fcExtraList').innerHTML = extraEvents.map(p => `
-    <div class="tx-item"><div class="tx-left"><div class="tx-icon">⚡</div><div class="tx-info"><div class="tx-title">${p.title}</div><div class="tx-meta"><span>${fmtDate(p.date)}</span><span class="badge badge-extra">Außer der Reihe</span></div></div></div>
-    <div class="tx-right"><div class="tx-amount ${p.type==='income'?'green':'red'}">${p.type==='income'?'+':'-'}${fmtEUR(p.amount)}</div>
-    <div style="display:flex;gap:8px;"><button class="tx-del" style="color:var(--green);" onclick="realizePlanned('${p.id}')">Buchen</button><button class="tx-del" onclick="deletePlanned('${p.id}')">✕</button></div></div></div>`).join('') || '<p class="muted">Keine Einmalzahlungen geplant.</p>';
 }
 
 function renderGoals() {
