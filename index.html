@@ -322,12 +322,12 @@
         <div class="tile-top">
           <div style="display:flex;align-items:center;gap:8px;">
             <div class="tile-ico">🧮</div>
-            <span class="muted" style="text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Budget nach Fixkosten</span>
+            <span class="muted" style="text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Budget nach Fixkosten (dieser Monat)</span>
           </div>
           <span class="badge badge-konto" id="budgetCycleBadge">Zyklus</span>
         </div>
         <div class="tile-value" id="budgetAfterFixed">0,00 €</div>
-        <div class="tile-sub" id="budgetAfterFixedSub">Guthaben abzüglich offener Fixkosten im Zyklus</div>
+        <div class="tile-sub" id="budgetAfterFixedSub">Guthaben abzüglich offener Ausgaben bis Monatsende</div>
       </div>
 
       <div class="tile tile-fc" onclick="switchTabByName('recurring')">
@@ -338,7 +338,7 @@
         <div>
           <div class="tile-label">Budget nach Fixkosten (nächster Monat)</div>
           <div class="tile-value amber" id="budgetNextMonth">0,00 €</div>
-          <div class="tile-sub" id="budgetNextMonthSub">0 Posten</div>
+          <div class="tile-sub" id="budgetNextMonthSub">Nur dieser Zyklus · 0 Posten</div>
         </div>
       </div>
 
@@ -350,7 +350,7 @@
         <div>
           <div class="tile-label">Budget nach Fixkosten (übernächster Monat)</div>
           <div class="tile-value blue" id="budgetAfterNextMonth">0,00 €</div>
-          <div class="tile-sub" id="budgetAfterNextMonthSub">0 Posten</div>
+          <div class="tile-sub" id="budgetAfterNextMonthSub">Nur dieser Zyklus · 0 Posten</div>
         </div>
       </div>
 
@@ -1198,7 +1198,7 @@ function calcBalances() {
   return { konto, bar, otto, paypal, total: konto + bar };
 }
 
-function calcCycleDelta(startISO, endISO, afterTodayOnly, remCounts) {
+function calcCycleDelta(startISO, endISO, afterTodayOnly, excludeLastWorkdayIncome, remCounts) {
   const startDt = new Date(startISO + 'T12:00:00');
   const endDt = new Date(endISO + 'T12:00:00');
   const today = todayISO();
@@ -1216,6 +1216,8 @@ function calcCycleDelta(startISO, endISO, afterTodayOnly, remCounts) {
       const due = getRecurringDueDateForMonth(y, m, r.day);
       if (due <= startISO || due > endISO) return;
       if (afterTodayOnly && due <= today) return;
+      // Einkommen am letzten Werktag (z.B. Jobcenter) gehört für das Budget zum nächsten Zyklus
+      if (excludeLastWorkdayIncome && r.type === 'income' && due === endISO) return;
       if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
       if (r.limitType === 'date' && r.endDate && due > r.endDate) return;
       const amt = toNum(r.amount);
@@ -1229,6 +1231,7 @@ function calcCycleDelta(startISO, endISO, afterTodayOnly, remCounts) {
   state.planned.forEach(p => {
     if (p.date > startISO && p.date <= endISO) {
       if (afterTodayOnly && p.date <= today) return;
+      if (excludeLastWorkdayIncome && p.type === 'income' && p.date === endISO) return;
       const amt = toNum(p.amount);
       delta += p.type === 'income' ? amt : -amt;
       count++;
@@ -1244,11 +1247,13 @@ function calcCycleBudgets() {
   const remCounts = {};
   state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
 
-  const d0 = calcCycleDelta(c0.startISO, c0.endISO, true, remCounts);
+  // Aktueller Zyklus: aktuelles Guthaben abzüglich offener Posten (OHNE neues Monatsend-Einkommen)
+  const d0 = calcCycleDelta(c0.startISO, c0.endISO, true, true, remCounts);
   const budget0 = b.total + d0.delta;
 
-  const d1 = calcCycleDelta(c1.startISO, c1.endISO, false, remCounts);
-  const d2 = calcCycleDelta(c2.startISO, c2.endISO, false, remCounts);
+  // Nächster & übernächster Zyklus: jeweils eigenständiger Saldo (Einnahmen - Ausgaben)
+  const d1 = calcCycleDelta(c1.startISO, c1.endISO, false, false, remCounts);
+  const d2 = calcCycleDelta(c2.startISO, c2.endISO, false, false, remCounts);
 
   return {
     current: { ...c0, budget: budget0, delta: d0.delta, count: d0.count },
