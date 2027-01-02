@@ -107,6 +107,10 @@
     .tile-wide .tile-value { font-size: 32px; }
     .tile-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
     .tile-arrow { font-size: 13px; color: var(--muted); }
+    .tile-edit-btn {
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
 
     .tile-konto .tile-ico { background: var(--indigo-bg); }
     .tile-bar .tile-ico { background: var(--green-bg); }
@@ -272,6 +276,7 @@
     <h1>FinanzCheck</h1>
   </div>
   <div class="header-actions">
+    <button class="icon-btn" onclick="openBalanceModal('konto')" title="Kontostand anpassen">🏦</button>
     <button class="icon-btn" onclick="openSettings()" title="Einstellungen">⚙️</button>
     <button class="btn-primary" onclick="openTxModal()">+ Neu</button>
   </div>
@@ -283,19 +288,34 @@
       <div class="tile tile-wide" onclick="jumpFilter('all')">
         <div class="tile-top">
           <span class="muted" style="text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Gesamtvermögen</span>
-          <span class="badge badge-konto" id="tileTotalCount">0 Buchungen</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="badge badge-konto" id="tileTotalCount">0 Buchungen</span>
+            <button class="tile-edit-btn" onclick="event.stopPropagation(); openBalanceModal('konto')">✏️ Stand</button>
+          </div>
         </div>
         <div class="tile-value" id="balTotal">0,00 €</div>
         <div class="tile-sub" id="tileTotalSub">Bankkonto + Bargeld live berechnet</div>
       </div>
 
       <div class="tile tile-konto" onclick="openRecurringSetup('konto')">
-        <div class="tile-top"><div class="tile-ico">🏦</div><span class="tile-arrow">›</span></div>
+        <div class="tile-top">
+          <div class="tile-ico">🏦</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="tile-edit-btn" onclick="event.stopPropagation(); openBalanceModal('konto')">✏️</button>
+            <span class="tile-arrow">›</span>
+          </div>
+        </div>
         <div><div class="tile-label">Bankkonto</div><div class="tile-value indigo" id="balKonto">0,00 €</div><div class="tile-sub" id="tileKontoSub">0 Umsätze</div></div>
       </div>
 
       <div class="tile tile-bar" onclick="openRecurringSetup('bar')">
-        <div class="tile-top"><div class="tile-ico">💵</div><span class="tile-arrow">›</span></div>
+        <div class="tile-top">
+          <div class="tile-ico">💵</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="tile-edit-btn" onclick="event.stopPropagation(); openBalanceModal('bar')">✏️</button>
+            <span class="tile-arrow">›</span>
+          </div>
+        </div>
         <div><div class="tile-label">Bargeld</div><div class="tile-value green" id="balBar">0,00 €</div><div class="tile-sub" id="tileBarSub">0 Umsätze</div></div>
       </div>
 
@@ -461,6 +481,29 @@
   <button class="nav-btn" data-tab="forecast" onclick="switchTab('forecast', this)"><span class="ico">🔮</span><span>Vorschau</span></button>
   <button class="nav-btn" data-tab="goals" onclick="switchTab('goals', this)"><span class="ico">🎯</span><span>Ziele</span></button>
 </nav>
+
+<div class="modal-backdrop" id="balanceModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Kontostand manuell anpassen</h3><button class="icon-btn" onclick="closeModal('balanceModal')">✕</button></div>
+    <div class="form-group">
+      <label>Kasse</label>
+      <select id="balWallet" onchange="syncBalanceModalPreview()">
+        <option value="konto">🏦 Bankkonto</option>
+        <option value="bar">💵 Bargeld</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Aktueller Soll-Kontostand (€)</label>
+      <input type="number" step="0.01" id="balTargetInput" placeholder="0.00" oninput="syncBalanceModalPreview()" />
+    </div>
+    <div class="stat-card" style="margin-bottom:12px;">
+      <div class="s-label">Ausgleichsbuchung (Differenz)</div>
+      <div class="s-val" id="balDiffPreview">0,00 €</div>
+      <div class="s-sub" id="balDiffHint">Wird als „Kontostand-Korrektur“ mit heutigem Datum gebucht, damit Historie & Prognose stimmen.</div>
+    </div>
+    <button class="btn-primary" style="width:100%;padding:12px;" onclick="applyManualBalance()">Kontostand übernehmen</button>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="txModal">
   <div class="modal">
@@ -653,7 +696,8 @@
 const STORAGE_KEY = 'finanzcheck_v1';
 const CAT_ICONS = {
   'Lebensmittel': '🛒', 'Wohnen/Miete': '🏠', 'Mobilität': '🚗',
-  'Freizeit': '🎉', 'Abos/Verträge': '📱', 'Gehalt': '💼', 'Sonstiges': '📦'
+  'Freizeit': '🎉', 'Abos/Verträge': '📱', 'Gehalt': '💼', 'Sonstiges': '📦',
+  'Korrektur': '⚖️'
 };
 const WALLET_META = {
   konto: { label: 'Konto', badge: 'badge-konto' },
@@ -768,6 +812,46 @@ function jumpFilter(f) {
 
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openBalanceModal(wallet = 'konto') {
+  const w = wallet === 'bar' ? 'bar' : 'konto';
+  const b = calcBalances();
+  const current = w === 'bar' ? b.bar : b.konto;
+  document.getElementById('balWallet').value = w;
+  document.getElementById('balTargetInput').value = current.toFixed(2);
+  syncBalanceModalPreview();
+  openModal('balanceModal');
+}
+function syncBalanceModalPreview() {
+  const w = document.getElementById('balWallet').value === 'bar' ? 'bar' : 'konto';
+  const target = toNum(document.getElementById('balTargetInput').value);
+  const b = calcBalances();
+  const current = w === 'bar' ? b.bar : b.konto;
+  const diff = Math.round((target - current) * 100) / 100;
+  const el = document.getElementById('balDiffPreview');
+  el.textContent = (diff >= 0 ? '+' : '') + fmtEUR(diff);
+  el.className = 's-val ' + (diff > 0 ? 'green' : diff < 0 ? 'red' : '');
+}
+function applyManualBalance() {
+  const w = document.getElementById('balWallet').value === 'bar' ? 'bar' : 'konto';
+  const target = toNum(document.getElementById('balTargetInput').value);
+  const b = calcBalances();
+  const current = w === 'bar' ? b.bar : b.konto;
+  const diff = Math.round((target - current) * 100) / 100;
+  if (diff === 0) { closeModal('balanceModal'); return; }
+  state.transactions.unshift({
+    id: 'adj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    type: diff > 0 ? 'income' : 'expense',
+    wallet: w,
+    amount: Math.abs(diff),
+    date: todayISO(),
+    title: 'Kontostand-Korrektur (manuell)',
+    category: 'Korrektur'
+  });
+  persist();
+  closeModal('balanceModal');
+  renderAll();
+}
 
 function openTxModal() {
   document.getElementById('txDate').value = todayISO();
