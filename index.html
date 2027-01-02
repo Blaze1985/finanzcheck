@@ -360,7 +360,7 @@
         <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Einnahmen fix, Ausgaben fix sowie OTTO & PayPal</div></div>
         <button class="btn-primary" onclick="openRecModal()">+ Hinzufügen</button>
       </div>
-      <button class="btn-secondary" style="width:100%;margin-bottom:12px;" onclick="bookAllRecurringForCurrentMonth()">📅 Alle fälligen Fixkosten für diesen Monat buchen</button>
+      <button class="btn-secondary" style="width:100%;margin-bottom:12px;" onclick="bookAllRecurringForCurrentMonth()">📅 Fällige Fixkosten & Einnahmen jetzt abgleichen</button>
       <div class="stats-row">
         <div class="stat-card">
           <div class="s-label">Einnahme fix / Monat</div>
@@ -824,6 +824,7 @@ function saveTx() {
   if (document.getElementById('txRepeat').checked) {
     state.recurring.push({ id: 'r'+Date.now(), type: ui.txType, wallet, amount, day: String(Math.min(31, parseInt(date.split('-')[2], 10) || 1)), title, limitType: 'unlimited', remaining: null, endDate: '' });
   }
+  syncDueRecurring(false);
   persist(); closeModal('txModal'); renderAll();
 }
 function deleteTx(id) {
@@ -864,6 +865,7 @@ function saveRec() {
     remaining: limitType === 'count' ? Math.max(1, parseInt(document.getElementById('recRemaining').value, 10) || 1) : null,
     endDate: limitType === 'date' ? document.getElementById('recEndDate').value : ''
   });
+  syncDueRecurring(false);
   persist(); closeModal('recModal'); renderAll();
 }
 function deleteRec(id) {
@@ -873,23 +875,53 @@ function deleteRec(id) {
   state.recurring = state.recurring.filter(r => r.id !== id);
   persist(); renderAll();
 }
-function bookAllRecurringForCurrentMonth() {
+
+function syncDueRecurring(showAlert = false) {
   const now = new Date();
-  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const today = todayISO();
+  const monthsToCheck = [
+    new Date(now.getFullYear(), now.getMonth() - 1, 1),
+    new Date(now.getFullYear(), now.getMonth(), 1)
+  ];
+
   let count = 0;
   state.recurring.forEach(r => {
-    if (r.limitType === 'count' && toNum(r.remaining) <= 0) return;
-    if (r.limitType === 'date' && r.endDate && today > r.endDate) return;
-    const dueDate = getRecurringDueDateForMonth(now.getFullYear(), now.getMonth(), r.day);
-    const exists = state.transactions.some(t => t.date.startsWith(ym) && t.title === r.title && toNum(t.amount) === toNum(r.amount) && t.type === r.type);
-    if (!exists) {
-      state.transactions.unshift({ id: 'tr'+Date.now()+'_'+count, type: r.type, wallet: normalizeWallet(r.wallet), amount: toNum(r.amount), date: dueDate, title: r.title, category: r.type === 'income' ? 'Gehalt' : 'Abos/Verträge' });
-      if (r.limitType === 'count') r.remaining = Math.max(0, toNum(r.remaining) - 1);
-      count++;
-    }
+    monthsToCheck.forEach(mDate => {
+      if (r.limitType === 'count' && toNum(r.remaining) <= 0) return;
+      const dueDate = getRecurringDueDateForMonth(mDate.getFullYear(), mDate.getMonth(), r.day);
+      if (dueDate > today) return;
+      if (r.limitType === 'date' && r.endDate && dueDate > r.endDate) return;
+
+      const exists = state.transactions.some(t =>
+        (t.recId === r.id && t.date === dueDate) ||
+        (t.date === dueDate && t.title === r.title && toNum(t.amount) === toNum(r.amount) && t.type === r.type)
+      );
+
+      if (!exists) {
+        state.transactions.unshift({
+          id: 'tr' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          recId: r.id,
+          type: r.type,
+          wallet: normalizeWallet(r.wallet),
+          amount: toNum(r.amount),
+          date: dueDate,
+          title: r.title,
+          category: r.type === 'income' ? 'Gehalt' : 'Abos/Verträge'
+        });
+        if (r.limitType === 'count') r.remaining = Math.max(0, toNum(r.remaining) - 1);
+        count++;
+      }
+    });
   });
-  persist(); renderAll(); alert(`${count} fällige Fixkosten gebucht.`);
+
+  if (count > 0) persist();
+  if (showAlert) alert(`${count} fällige Fixkosten/Einnahmen wurden live ins Guthaben gebucht.`);
+  return count;
+}
+
+function bookAllRecurringForCurrentMonth() {
+  syncDueRecurring(true);
+  renderAll();
 }
 
 function openPlannedModal() { document.getElementById('plDate').value = addDaysISO(todayISO(), 14); openModal('plannedModal'); }
@@ -962,7 +994,7 @@ function exportJSON() { downloadFile(JSON.stringify(state, null, 2), 'finanzchec
 function importJSON(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); persist(); renderAll(); alert('Backup geladen!'); } catch { alert('Ungültige Datei'); } };
+  r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); syncDueRecurring(false); persist(); renderAll(); alert('Backup geladen!'); } catch { alert('Ungültige Datei'); } };
   r.readAsText(f);
 }
 function downloadFile(content, name, mime) {
@@ -1284,6 +1316,7 @@ function renderGoals() {
 }
 
 initPin();
+syncDueRecurring(false);
 renderAll();
 </script>
 </body>
