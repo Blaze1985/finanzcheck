@@ -1165,7 +1165,7 @@ function calcBalances() {
     else if (w === 'otto') otto += val;
     else if (w === 'paypal') paypal += val;
   });
-  return { konto, bar, otto, paypal, total: konto + bar + otto + paypal };
+  return { konto, bar, otto, paypal, total: konto + bar };
 }
 
 function buildRecurringScheduleMap(startISO, days) {
@@ -1194,7 +1194,7 @@ function buildRecurringScheduleMap(startISO, days) {
 
 function calcForecastSummary(days) {
   const b = calcBalances();
-  let curK = b.konto, curB = b.bar, curOther = b.otto + b.paypal;
+  let curK = b.konto, curB = b.bar, curOther = 0;
   const start = todayISO();
   const scheduleMap = buildRecurringScheduleMap(start, days);
   const remCounts = {};
@@ -1360,8 +1360,8 @@ function renderRecurring() {
 
 function renderForecast() {
   const b = calcBalances();
-  let curK = b.konto, curB = b.bar, curOther = b.otto + b.paypal;
-  const pts = [{ d: 0, date: todayISO(), konto: curK, bar: curB, total: curK + curB + curOther }];
+  let curK = b.konto, curB = b.bar, curOther = 0;
+  const pts = [{ d: 0, date: todayISO(), konto: curK, bar: curB, total: curK + curB }];
   const start = todayISO(), normalEvents = [], extraEvents = [], remCounts = {};
   const scheduleMap = buildRecurringScheduleMap(start, ui.forecastDays);
   state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
