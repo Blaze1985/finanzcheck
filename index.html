@@ -1248,15 +1248,12 @@ function calcCycleBudgets() {
   const budget0 = b.total + d0.delta;
 
   const d1 = calcCycleDelta(c1.startISO, c1.endISO, false, remCounts);
-  const budget1 = budget0 + d1.delta;
-
   const d2 = calcCycleDelta(c2.startISO, c2.endISO, false, remCounts);
-  const budget2 = budget1 + d2.delta;
 
   return {
     current: { ...c0, budget: budget0, delta: d0.delta, count: d0.count },
-    next: { ...c1, budget: budget1, delta: d1.delta, count: d1.count },
-    afterNext: { ...c2, budget: budget2, delta: d2.delta, count: d2.count }
+    next: { ...c1, budget: d1.delta, delta: d1.delta, count: d1.count },
+    afterNext: { ...c2, budget: d2.delta, delta: d2.delta, count: d2.count }
   };
 }
 
@@ -1283,13 +1280,13 @@ function renderAll() {
   nextEl.textContent = fmtEUR(cyc.next.budget);
   nextEl.className = 'tile-value ' + (cyc.next.budget >= 0 ? 'amber' : 'red');
   document.getElementById('nextMonthBadge').textContent = `${fmtDate(cyc.next.startISO)} – ${fmtDate(cyc.next.endISO)}`;
-  document.getElementById('budgetNextMonthSub').textContent = `${cyc.next.count} Posten (${fmtEUR(cyc.next.delta)})`;
+  document.getElementById('budgetNextMonthSub').textContent = `Nur dieser Zyklus · ${cyc.next.count} Posten`;
 
   const afterNextEl = document.getElementById('budgetAfterNextMonth');
   afterNextEl.textContent = fmtEUR(cyc.afterNext.budget);
   afterNextEl.className = 'tile-value ' + (cyc.afterNext.budget >= 0 ? 'blue' : 'red');
   document.getElementById('afterNextMonthBadge').textContent = `${fmtDate(cyc.afterNext.startISO)} – ${fmtDate(cyc.afterNext.endISO)}`;
-  document.getElementById('budgetAfterNextMonthSub').textContent = `${cyc.afterNext.count} Posten (${fmtEUR(cyc.afterNext.delta)})`;
+  document.getElementById('budgetAfterNextMonthSub').textContent = `Nur dieser Zyklus · ${cyc.afterNext.count} Posten`;
 
   const goalSaved = state.goals.reduce((s, g) => s + toNum(g.saved), 0);
   document.getElementById('tileGoalSum').textContent = fmtEUR(goalSaved);
