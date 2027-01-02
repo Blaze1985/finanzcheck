@@ -706,6 +706,41 @@ const WALLET_META = {
   paypal: { label: 'PayPal', badge: 'badge-paypal' }
 };
 
+const SEED_RECURRING = [
+  // Einnahme fix
+  { id: 'rec_jobcenter', type: 'income', wallet: 'konto', amount: 857.55, day: 'LAST_WORKDAY', title: 'Jobcenter', limitType: 'unlimited', remaining: null, endDate: '' },
+  // Ausgabe fix (Konto / Bar)
+  { id: 'rec_ebike', type: 'expense', wallet: 'konto', amount: 9.29, day: '1', title: 'Ebike Versicherung', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_drohne', type: 'expense', wallet: 'konto', amount: 4.83, day: '1', title: 'Drohne Versicherung', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_ivan', type: 'expense', wallet: 'konto', amount: 4.00, day: '1', title: 'Ivan Youtube', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_amazon_1', type: 'expense', wallet: 'konto', amount: 9.75, day: '1', title: 'Amazon', limitType: 'count', remaining: 0, endDate: '' },
+  { id: 'rec_amazon_2', type: 'expense', wallet: 'konto', amount: 9.99, day: '1', title: 'Amazon', limitType: 'count', remaining: 0, endDate: '' },
+  { id: 'rec_hp', type: 'expense', wallet: 'konto', amount: 1.49, day: '1', title: 'Hp', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_miete', type: 'expense', wallet: 'konto', amount: 309.75, day: 'LAST_WORKDAY', title: 'Miete', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_kontokosten', type: 'expense', wallet: 'konto', amount: 10.00, day: 'LAST_WORKDAY', title: 'Kontokosten', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_handy_timo', type: 'expense', wallet: 'konto', amount: 10.00, day: 'LAST_WORKDAY', title: 'Handy Timo', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_congstar', type: 'expense', wallet: 'konto', amount: 32.00, day: 'LAST_WORKDAY', title: 'iPhone Congstar', limitType: 'date', remaining: null, endDate: '2027-12-01' },
+  { id: 'rec_telekom', type: 'expense', wallet: 'konto', amount: 80.00, day: '3', title: 'Telekom', limitType: 'unlimited', remaining: null, endDate: '' },
+  { id: 'rec_prime', type: 'expense', wallet: 'konto', amount: 8.99, day: '3', title: 'AmazonPrime BildPlus', limitType: 'unlimited', remaining: null, endDate: '' },
+  // OTTO
+  { id: 'rec_otto_socken', type: 'expense', wallet: 'otto', amount: 1.82, day: 'LAST_WORKDAY', title: 'Socken', limitType: 'count', remaining: 5, endDate: '' },
+  { id: 'rec_otto_ram', type: 'expense', wallet: 'otto', amount: 2.37, day: 'LAST_WORKDAY', title: 'Ram', limitType: 'count', remaining: 22, endDate: '' },
+  { id: 'rec_otto_hosen_1', type: 'expense', wallet: 'otto', amount: 5.91, day: 'LAST_WORKDAY', title: 'kurze Hosen', limitType: 'count', remaining: 5, endDate: '' },
+  { id: 'rec_otto_parfuem', type: 'expense', wallet: 'otto', amount: 12.80, day: 'LAST_WORKDAY', title: 'Parfüm', limitType: 'count', remaining: 10, endDate: '' },
+  { id: 'rec_otto_tshirts', type: 'expense', wallet: 'otto', amount: 5.93, day: 'LAST_WORKDAY', title: 'Tshirts', limitType: 'count', remaining: 5, endDate: '' },
+  { id: 'rec_otto_hosen_2', type: 'expense', wallet: 'otto', amount: 1.72, day: 'LAST_WORKDAY', title: 'Kurze Hosen', limitType: 'count', remaining: 1, endDate: '' },
+  { id: 'rec_otto_hose', type: 'expense', wallet: 'otto', amount: 2.36, day: 'LAST_WORKDAY', title: 'Hose', limitType: 'count', remaining: 1, endDate: '' },
+  { id: 'rec_otto_schuhe', type: 'expense', wallet: 'otto', amount: 4.38, day: 'LAST_WORKDAY', title: 'Schuhe', limitType: 'count', remaining: 1, endDate: '' },
+  { id: 'rec_otto_tshirt', type: 'expense', wallet: 'otto', amount: 2.28, day: 'LAST_WORKDAY', title: 'Tshirt', limitType: 'count', remaining: 5, endDate: '' },
+  { id: 'rec_otto_festplatte', type: 'expense', wallet: 'otto', amount: 4.30, day: 'LAST_WORKDAY', title: 'Festplatte', limitType: 'count', remaining: 2, endDate: '' },
+  // PayPal
+  { id: 'rec_pp_vr_kabel', type: 'expense', wallet: 'paypal', amount: 4.70, day: '6', title: 'Vr Kabel', limitType: 'count', remaining: 12, endDate: '' },
+  { id: 'rec_pp_grafikkarte', type: 'expense', wallet: 'paypal', amount: 42.56, day: '16', title: 'Grafikkarte', limitType: 'count', remaining: 21, endDate: '' },
+  { id: 'rec_pp_bsb', type: 'expense', wallet: 'paypal', amount: 35.75, day: '13', title: 'Backstreetboys Tickets', limitType: 'count', remaining: 6, endDate: '' },
+  { id: 'rec_pp_vrbrille', type: 'expense', wallet: 'paypal', amount: 25.83, day: '28', title: 'Vrbrille', limitType: 'count', remaining: 11, endDate: '' },
+  { id: 'rec_pp_wunsch', type: 'expense', wallet: 'paypal', amount: 25.00, day: 'LAST_WORKDAY', title: 'Wunschgutschein', limitType: 'count', remaining: 0, endDate: '' }
+];
+
 let state = loadState();
 let ui = { txType: 'expense', txWallet: 'konto', txFilter: 'all', reviewDays: 7, forecastDays: 30, lines: { total: true, konto: true, bar: true } };
 let pinInput = '';
@@ -746,7 +781,14 @@ function formatRecSchedule(dayRule) {
 }
 
 function defaultState() {
-  return { settings: { startKonto: 0, startBar: 0, pin: '' }, transactions: [], recurring: [], planned: [], budgets: [], goals: [] };
+  return {
+    settings: { startKonto: 0, startBar: 0, pin: '' },
+    transactions: [],
+    recurring: SEED_RECURRING.map(r => ({ ...r })),
+    planned: [],
+    budgets: [],
+    goals: []
+  };
 }
 function normalizeState(raw) {
   const base = defaultState();
@@ -768,13 +810,19 @@ function normalizeState(raw) {
   };
 }
 function loadState() {
-  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return normalizeState(JSON.parse(raw)); } catch(e) {}
-  return defaultState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalizeState(JSON.parse(raw));
+  } catch(e) {}
+  const initial = defaultState();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+  return initial;
 }
 function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 function resetAllData() {
   if (!confirm('Wirklich alle Einträge, Fixkosten, Ziele und Startwerte auf 0 zurücksetzen?')) return;
-  state = defaultState(); persist(); closeModal('settingsModal'); renderAll();
+  state = { settings: { startKonto: 0, startBar: 0, pin: '' }, transactions: [], recurring: [], planned: [], budgets: [], goals: [] };
+  persist(); closeModal('settingsModal'); renderAll();
 }
 
 function initPin() { if (state.settings.pin && state.settings.pin.length === 4) document.getElementById('pinOverlay').classList.add('open'); }
