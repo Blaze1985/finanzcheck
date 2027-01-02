@@ -319,9 +319,16 @@
         <div><div class="tile-label">Bargeld</div><div class="tile-value green" id="balBar">0,00 €</div><div class="tile-sub" id="tileBarSub">0 Umsätze</div></div>
       </div>
 
-      <div class="tile tile-rec" onclick="jumpFilter('income')">
-        <div class="tile-top"><div class="tile-ico">📊</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Einnahmen (Monat)</div><div class="tile-value green" id="monInc">0,00 €</div><div class="tile-sub" id="monIncSub">K: 0 € · B: 0 €</div></div>
+      <div class="tile tile-wide tile-rec" onclick="switchTabByName('recurring')">
+        <div class="tile-top">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="tile-ico">🧮</div>
+            <span class="muted" style="text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Budget nach Fixkosten</span>
+          </div>
+          <span class="badge badge-konto" id="budgetCycleBadge">Zyklus</span>
+        </div>
+        <div class="tile-value" id="budgetAfterFixed">0,00 €</div>
+        <div class="tile-sub" id="budgetAfterFixedSub">Guthaben abzüglich offener Fixkosten im Zyklus</div>
       </div>
 
       <div class="tile tile-fc" onclick="switchTabByName('forecast')">
@@ -334,7 +341,7 @@
         <div><div class="tile-label">Sparziele</div><div class="tile-value blue" id="tileGoalSum">0,00 €</div><div class="tile-sub" id="tileGoalSub">0 Ziele angelegt</div></div>
       </div>
 
-      <div class="tile tile-bud" onclick="switchTabByName('goals')">
+      <div class="tile tile-bud" style="grid-column: span 2;" onclick="switchTabByName('goals')">
         <div class="tile-top"><div class="tile-ico">🧾</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Monats-Budgets</div><div class="tile-value indigo" id="tileBudSum">0</div><div class="tile-sub" id="tileBudSub">Limits aktiv</div></div>
       </div>
@@ -377,8 +384,11 @@
   <section id="tab-recurring" class="tab-view">
     <div class="card">
       <div class="section-header">
-        <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Einnahmen fix, Ausgaben fix sowie OTTO & PayPal</div></div>
-        <button class="btn-primary" onclick="openRecModal()">+ Hinzufügen</button>
+        <div><div class="section-title">Fixkosten & Raten</div><div class="muted">Einnahmen fix, Ausgaben fix, Einmalzahlungen & OTTO/PayPal</div></div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-secondary" onclick="openRecOneTimeModal()">+ Einmalig</button>
+          <button class="btn-primary" onclick="openRecModal()">+ Fixkosten</button>
+        </div>
       </div>
       <button class="btn-secondary" style="width:100%;margin-bottom:12px;" onclick="bookAllRecurringForCurrentMonth()">📅 Fällige Fixkosten & Einnahmen jetzt abgleichen</button>
       <div class="stats-row">
@@ -393,6 +403,14 @@
           <div class="s-sub" id="recExpCount">0 Einträge (inkl. OTTO & PayPal)</div>
         </div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <span class="section-title amber">⚡ Einmalzahlungen mit Datum</span>
+        <button class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openRecOneTimeModal()">+ Einmalig</button>
+      </div>
+      <div class="tx-list" id="recOneTimeList"></div>
     </div>
 
     <div class="card">
@@ -432,7 +450,7 @@
     <div class="card">
       <div class="section-header">
         <div><div class="section-title">Zukunfts-Vorschau</div><div class="muted">Verlauf & geplante Einmalzahlungen</div></div>
-        <button class="btn-secondary" onclick="openPlannedModal()">+ Einmalig</button>
+        <button class="btn-secondary" onclick="openRecOneTimeModal()">+ Einmalig</button>
       </div>
       <div class="chips" id="fcChips">
         <button class="chip" onclick="setForecastDays(14, this)">14 Tage</button>
@@ -623,7 +641,7 @@
 
 <div class="modal-backdrop" id="plannedModal">
   <div class="modal">
-    <div class="modal-header"><h3>Geplante Einmalzahlung</h3><button class="icon-btn" onclick="closeModal('plannedModal')">✕</button></div>
+    <div class="modal-header"><h3>Einmalzahlung mit Datum</h3><button class="icon-btn" onclick="closeModal('plannedModal')">✕</button></div>
     <div class="form-row">
       <div class="form-group"><label>Typ</label><select id="plType"><option value="expense">Ausgabe</option><option value="income">Einnahme</option></select></div>
       <div class="form-group"><label>Kasse / Bereich</label>
@@ -639,7 +657,7 @@
       <div class="form-group"><label>Betrag (€)</label><input type="number" step="0.01" id="plAmount" placeholder="0.00" /></div>
       <div class="form-group"><label>Datum</label><input type="date" id="plDate" /></div>
     </div>
-    <div class="form-group"><label>Zweck (Außer der Reihe)</label><input type="text" id="plTitle" placeholder="z. B. Autoversicherung, Werkstatt" /></div>
+    <div class="form-group"><label>Zweck (Einmalzahlung)</label><input type="text" id="plTitle" placeholder="z. B. Autoversicherung, Werkstatt" /></div>
     <button class="btn-primary" style="width:100%;padding:12px;" onclick="savePlanned()">Einplanen</button>
   </div>
 </div>
@@ -707,9 +725,7 @@ const WALLET_META = {
 };
 
 const SEED_RECURRING = [
-  // Einnahme fix
   { id: 'rec_jobcenter', type: 'income', wallet: 'konto', amount: 857.55, day: 'LAST_WORKDAY', title: 'Jobcenter', limitType: 'unlimited', remaining: null, endDate: '' },
-  // Ausgabe fix (Konto / Bar)
   { id: 'rec_ebike', type: 'expense', wallet: 'konto', amount: 9.29, day: '1', title: 'Ebike Versicherung', limitType: 'unlimited', remaining: null, endDate: '' },
   { id: 'rec_drohne', type: 'expense', wallet: 'konto', amount: 4.83, day: '1', title: 'Drohne Versicherung', limitType: 'unlimited', remaining: null, endDate: '' },
   { id: 'rec_ivan', type: 'expense', wallet: 'konto', amount: 4.00, day: '1', title: 'Ivan Youtube', limitType: 'unlimited', remaining: null, endDate: '' },
@@ -722,7 +738,6 @@ const SEED_RECURRING = [
   { id: 'rec_congstar', type: 'expense', wallet: 'konto', amount: 32.00, day: 'LAST_WORKDAY', title: 'iPhone Congstar', limitType: 'date', remaining: null, endDate: '2027-12-01' },
   { id: 'rec_telekom', type: 'expense', wallet: 'konto', amount: 80.00, day: '3', title: 'Telekom', limitType: 'unlimited', remaining: null, endDate: '' },
   { id: 'rec_prime', type: 'expense', wallet: 'konto', amount: 8.99, day: '3', title: 'AmazonPrime BildPlus', limitType: 'unlimited', remaining: null, endDate: '' },
-  // OTTO
   { id: 'rec_otto_socken', type: 'expense', wallet: 'otto', amount: 1.82, day: 'LAST_WORKDAY', title: 'Socken', limitType: 'count', remaining: 5, endDate: '' },
   { id: 'rec_otto_ram', type: 'expense', wallet: 'otto', amount: 2.37, day: 'LAST_WORKDAY', title: 'Ram', limitType: 'count', remaining: 22, endDate: '' },
   { id: 'rec_otto_hosen_1', type: 'expense', wallet: 'otto', amount: 5.91, day: 'LAST_WORKDAY', title: 'kurze Hosen', limitType: 'count', remaining: 5, endDate: '' },
@@ -733,7 +748,6 @@ const SEED_RECURRING = [
   { id: 'rec_otto_schuhe', type: 'expense', wallet: 'otto', amount: 4.38, day: 'LAST_WORKDAY', title: 'Schuhe', limitType: 'count', remaining: 1, endDate: '' },
   { id: 'rec_otto_tshirt', type: 'expense', wallet: 'otto', amount: 2.28, day: 'LAST_WORKDAY', title: 'Tshirt', limitType: 'count', remaining: 5, endDate: '' },
   { id: 'rec_otto_festplatte', type: 'expense', wallet: 'otto', amount: 4.30, day: 'LAST_WORKDAY', title: 'Festplatte', limitType: 'count', remaining: 2, endDate: '' },
-  // PayPal
   { id: 'rec_pp_vr_kabel', type: 'expense', wallet: 'paypal', amount: 4.70, day: '6', title: 'Vr Kabel', limitType: 'count', remaining: 12, endDate: '' },
   { id: 'rec_pp_grafikkarte', type: 'expense', wallet: 'paypal', amount: 42.56, day: '16', title: 'Grafikkarte', limitType: 'count', remaining: 21, endDate: '' },
   { id: 'rec_pp_bsb', type: 'expense', wallet: 'paypal', amount: 35.75, day: '13', title: 'Backstreetboys Tickets', limitType: 'count', remaining: 6, endDate: '' },
@@ -757,23 +771,45 @@ function addDaysISO(base, d) {
   const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), day = String(dt.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
+function dateToISO(dt) {
+  const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 function fmtEUR(n) { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(toNum(n)); }
 function fmtDate(iso) { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
 
-function getRecurringDueDateForMonth(year, monthIndex, dayRule) {
+function getLastWorkdayOfMonth(year, monthIndex) {
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-  let day = lastDay;
-  if (dayRule !== 'LAST_WORKDAY') {
-    day = Math.min(Math.max(parseInt(dayRule, 10) || 1, 1), lastDay);
+  const dt = new Date(year, monthIndex, lastDay, 12, 0, 0);
+  while (dt.getDay() === 0 || dt.getDay() === 6) {
+    dt.setDate(dt.getDate() - 1);
   }
-  const dt = new Date(year, monthIndex, day, 12, 0, 0);
+  return dt;
+}
+
+function getBudgetCycleRange(refISO = todayISO()) {
+  const [y, m, d] = refISO.split('-').map(Number);
+  const ref = new Date(y, m - 1, d, 12, 0, 0);
+  const curMonthLastWorkday = getLastWorkdayOfMonth(y, m - 1);
+
+  let startDt, endDt;
+  if (ref <= curMonthLastWorkday) {
+    startDt = getLastWorkdayOfMonth(y, m - 2);
+    endDt = curMonthLastWorkday;
+  } else {
+    startDt = curMonthLastWorkday;
+    endDt = getLastWorkdayOfMonth(y, m);
+  }
+  return { startISO: dateToISO(startDt), endISO: dateToISO(endDt) };
+}
+
+function getRecurringDueDateForMonth(year, monthIndex, dayRule) {
   if (dayRule === 'LAST_WORKDAY') {
-    while (dt.getDay() === 0 || dt.getDay() === 6) {
-      dt.setDate(dt.getDate() - 1);
-    }
+    return dateToISO(getLastWorkdayOfMonth(year, monthIndex));
   }
-  const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), d = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+  const day = Math.min(Math.max(parseInt(dayRule, 10) || 1, 1), lastDay);
+  return dateToISO(new Date(year, monthIndex, day, 12, 0, 0));
 }
 function formatRecSchedule(dayRule) {
   if (dayRule === 'LAST_WORKDAY') return 'Letzter Werktag (Mo–Fr)';
@@ -1056,7 +1092,12 @@ function bookAllRecurringForCurrentMonth() {
   renderAll();
 }
 
-function openPlannedModal() { document.getElementById('plDate').value = addDaysISO(todayISO(), 14); openModal('plannedModal'); }
+function openRecOneTimeModal() {
+  document.getElementById('plDate').value = todayISO();
+  document.getElementById('plAmount').value = '';
+  document.getElementById('plTitle').value = '';
+  openModal('plannedModal');
+}
 function savePlanned() {
   const amount = toNum(document.getElementById('plAmount').value);
   const title = document.getElementById('plTitle').value.trim();
@@ -1073,7 +1114,7 @@ function realizePlanned(id) {
 function deletePlanned(id) {
   const p = state.planned.find(x => x.id === id);
   const label = p ? `"${p.title}" (${fmtDate(p.date)})` : 'diese Einmalzahlung';
-  if (!confirm(`Geplante Zahlung ${label} wirklich löschen?`)) return;
+  if (!confirm(`Einmalzahlung ${label} wirklich löschen?`)) return;
   state.planned = state.planned.filter(x => x.id !== id);
   persist(); renderAll();
 }
@@ -1168,6 +1209,54 @@ function calcBalances() {
   return { konto, bar, otto, paypal, total: konto + bar };
 }
 
+function calcCycleBudgetAfterFixed() {
+  const b = calcBalances();
+  const today = todayISO();
+  const { startISO, endISO } = getBudgetCycleRange(today);
+  const startDt = new Date(startISO + 'T12:00:00');
+  const endDt = new Date(endISO + 'T12:00:00');
+
+  let openFixedDelta = 0;
+  let openFixedCount = 0;
+
+  const monthCursor = new Date(startDt.getFullYear(), startDt.getMonth(), 1);
+  const monthLimit = new Date(endDt.getFullYear(), endDt.getMonth(), 1);
+  const remCounts = {};
+  state.recurring.forEach(r => { remCounts[r.id] = r.remaining === null || r.remaining === undefined ? null : toNum(r.remaining); });
+
+  while (monthCursor <= monthLimit) {
+    const y = monthCursor.getFullYear();
+    const m = monthCursor.getMonth();
+    state.recurring.forEach(r => {
+      const due = getRecurringDueDateForMonth(y, m, r.day);
+      if (due <= today || due > endISO) return;
+      if (r.limitType === 'count' && remCounts[r.id] <= 0) return;
+      if (r.limitType === 'date' && r.endDate && due > r.endDate) return;
+      const amt = toNum(r.amount);
+      openFixedDelta += r.type === 'income' ? amt : -amt;
+      openFixedCount++;
+      if (r.limitType === 'count') remCounts[r.id]--;
+    });
+    monthCursor.setMonth(monthCursor.getMonth() + 1);
+  }
+
+  state.planned.forEach(p => {
+    if (p.date > today && p.date <= endISO) {
+      const amt = toNum(p.amount);
+      openFixedDelta += p.type === 'income' ? amt : -amt;
+      openFixedCount++;
+    }
+  });
+
+  return {
+    budget: b.total + openFixedDelta,
+    openFixedDelta,
+    openFixedCount,
+    startISO,
+    endISO
+  };
+}
+
 function buildRecurringScheduleMap(startISO, days) {
   const map = {};
   const startDt = new Date(startISO + 'T12:00:00');
@@ -1233,16 +1322,12 @@ function renderAll() {
   document.getElementById('tileKontoSub').textContent = `${kontoCount} Umsätze`;
   document.getElementById('tileBarSub').textContent = `${barCount} Umsätze`;
 
-  const ym = todayISO().slice(0, 7);
-  let incK=0, incB=0, expK=0, expB=0;
-  state.transactions.filter(t => String(t.date || '').startsWith(ym)).forEach(t => {
-    const amt = toNum(t.amount);
-    const w = normalizeWallet(t.wallet);
-    if (t.type === 'income') { if (w==='konto') incK+=amt; else if (w==='bar') incB+=amt; }
-    else { if (w==='konto') expK+=amt; else if (w==='bar') expB+=amt; }
-  });
-  document.getElementById('monInc').textContent = fmtEUR(incK + incB);
-  document.getElementById('monIncSub').textContent = `K: ${fmtEUR(incK)} · B: ${fmtEUR(incB)}`;
+  const cyc = calcCycleBudgetAfterFixed();
+  const budEl = document.getElementById('budgetAfterFixed');
+  budEl.textContent = fmtEUR(cyc.budget);
+  budEl.className = 'tile-value ' + (cyc.budget >= 0 ? 'green' : 'red');
+  document.getElementById('budgetCycleBadge').textContent = `${fmtDate(cyc.startISO)} – ${fmtDate(cyc.endISO)}`;
+  document.getElementById('budgetAfterFixedSub').textContent = `${cyc.openFixedCount} offene Fixkosten/Einmalzahlungen (${fmtEUR(cyc.openFixedDelta)})`;
 
   const fc30 = calcForecastSummary(30);
   document.getElementById('tileFcSum').textContent = fmtEUR(fc30.total);
@@ -1337,12 +1422,24 @@ function recItemHTML(r) {
   </div>`;
 }
 
+function plannedItemHTML(p) {
+  return `<div class="tx-item">
+    <div class="tx-left"><div class="tx-icon">⚡</div>
+      <div class="tx-info"><div class="tx-title">${p.title}</div>
+      <div class="tx-meta"><span>Am ${fmtDate(p.date)}</span>${walletBadgeHTML(p.wallet)}</div></div>
+    </div>
+    <div class="tx-right"><div class="tx-amount ${p.type==='income'?'green':'red'}">${p.type==='income'?'+':'-'}${fmtEUR(p.amount)}</div>
+      <div style="display:flex;gap:8px;"><button class="tx-del" style="color:var(--green);" onclick="realizePlanned('${p.id}')">Buchen</button><button class="tx-del" onclick="deletePlanned('${p.id}')">Löschen</button></div></div>
+  </div>`;
+}
+
 function renderRecurring() {
   const incomes = state.recurring.filter(r => r.type === 'income');
   const expensesAll = state.recurring.filter(r => r.type !== 'income');
   const expensesMain = expensesAll.filter(r => !['otto', 'paypal'].includes(normalizeWallet(r.wallet)));
   const ottoList = expensesAll.filter(r => normalizeWallet(r.wallet) === 'otto');
   const paypalList = expensesAll.filter(r => normalizeWallet(r.wallet) === 'paypal');
+  const sortedPlanned = [...state.planned].sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')));
 
   const incSum = incomes.reduce((s, r) => s + toNum(r.amount), 0);
   const expSum = expensesAll.reduce((s, r) => s + toNum(r.amount), 0);
@@ -1352,6 +1449,7 @@ function renderRecurring() {
   document.getElementById('recExpSum').textContent = fmtEUR(expSum);
   document.getElementById('recExpCount').textContent = `${expensesAll.length} Einträge (inkl. OTTO & PayPal)`;
 
+  document.getElementById('recOneTimeList').innerHTML = sortedPlanned.map(plannedItemHTML).join('') || '<p class="muted">Keine Einmalzahlungen mit Datum hinterlegt.</p>';
   document.getElementById('recIncomeList').innerHTML = incomes.map(recItemHTML).join('') || '<p class="muted">Keine fixen Einnahmen gespeichert.</p>';
   document.getElementById('recExpenseList').innerHTML = expensesMain.map(recItemHTML).join('') || '<p class="muted">Keine fixen Ausgaben (Konto/Bar) gespeichert.</p>';
   document.getElementById('recOttoList').innerHTML = ottoList.map(recItemHTML).join('') || '<p class="muted">Keine OTTO-Einträge gespeichert.</p>';
