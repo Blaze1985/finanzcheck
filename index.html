@@ -110,8 +110,6 @@
 
     .tile-konto .tile-ico { background: var(--indigo-bg); }
     .tile-bar .tile-ico { background: var(--green-bg); }
-    .tile-inc .tile-ico { background: var(--green-bg); }
-    .tile-exp .tile-ico { background: var(--red-bg); }
     .tile-rec .tile-ico { background: var(--blue-bg); }
     .tile-fc .tile-ico { background: var(--amber-bg); }
     .tile-goal .tile-ico { background: var(--blue-bg); }
@@ -299,16 +297,6 @@
       <div class="tile tile-bar" onclick="openRecurringSetup('bar')">
         <div class="tile-top"><div class="tile-ico">💵</div><span class="tile-arrow">›</span></div>
         <div><div class="tile-label">Bargeld</div><div class="tile-value green" id="balBar">0,00 €</div><div class="tile-sub" id="tileBarSub">0 Umsätze</div></div>
-      </div>
-
-      <div class="tile tile-inc" onclick="openRecurringSetupType('income')">
-        <div class="tile-top"><div class="tile-ico">📈</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Einnahme fix</div><div class="tile-value green" id="tileFixInc">0,00 €</div><div class="tile-sub" id="tileFixIncSub">0 Einträge / Monat</div></div>
-      </div>
-
-      <div class="tile tile-exp" onclick="openRecurringSetupType('expense')">
-        <div class="tile-top"><div class="tile-ico">📉</div><span class="tile-arrow">›</span></div>
-        <div><div class="tile-label">Ausgabe fix</div><div class="tile-value red" id="tileFixExp">0,00 €</div><div class="tile-sub" id="tileFixExpSub">0 Einträge / Monat</div></div>
       </div>
 
       <div class="tile tile-rec" onclick="jumpFilter('income')">
@@ -772,10 +760,6 @@ function openRecurringSetup(presetWallet) {
   switchTabByName('recurring');
   openRecModal(undefined, presetWallet);
 }
-function openRecurringSetupType(presetType) {
-  switchTabByName('recurring');
-  openRecModal(presetType);
-}
 function jumpFilter(f) {
   const chip = Array.from(document.querySelectorAll('#txFilterChips .chip')).find(c => c.getAttribute('onclick').includes(`'${f}'`));
   if (chip) setTxFilter(f, chip);
@@ -1095,16 +1079,6 @@ function renderAll() {
   });
   document.getElementById('monInc').textContent = fmtEUR(incK + incB);
   document.getElementById('monIncSub').textContent = `K: ${fmtEUR(incK)} · B: ${fmtEUR(incB)}`;
-
-  const recIncomes = state.recurring.filter(r => r.type === 'income');
-  const recExpenses = state.recurring.filter(r => r.type !== 'income');
-  const recIncSum = recIncomes.reduce((s, r) => s + toNum(r.amount), 0);
-  const recExpSum = recExpenses.reduce((s, r) => s + toNum(r.amount), 0);
-
-  document.getElementById('tileFixInc').textContent = fmtEUR(recIncSum);
-  document.getElementById('tileFixIncSub').textContent = `${recIncomes.length} Einträge / Monat`;
-  document.getElementById('tileFixExp').textContent = fmtEUR(recExpSum);
-  document.getElementById('tileFixExpSub').textContent = `${recExpenses.length} Einträge / Monat`;
 
   const fc30 = calcForecastSummary(30);
   document.getElementById('tileFcSum').textContent = fmtEUR(fc30.total);
